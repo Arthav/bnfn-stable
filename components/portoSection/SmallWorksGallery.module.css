@@ -1,0 +1,727 @@
+.section {
+    --gallery-ink: #fff4e8;
+    --gallery-muted: #cdbdc7;
+    --gallery-accent: #eebf8e;
+    --gallery-gutter: clamp(1rem, 4vw, 4rem);
+    width: 100%;
+    background: #100c14;
+}
+
+.heading {
+    position: absolute;
+    z-index: 1;
+    inset: max(4.9rem, calc(env(safe-area-inset-top) + 4.65rem)) 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-inline: var(--gallery-gutter);
+    pointer-events: none;
+    text-shadow: 0 2px 18px #09060e;
+}
+
+.heading h2 {
+    margin: 0;
+    font-size: clamp(1.45rem, 3.35vw, 3.25rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.055em;
+}
+
+.instruction {
+    display: none;
+    color: var(--gallery-ink);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.track[data-walk="true"] .instruction {
+    display: block;
+}
+
+.track {
+    --walk-distance: calc(var(--gallery-stops) * clamp(270px, 66svh, 640px));
+}
+
+.track[data-walk="true"] {
+    --walk-space: var(--walk-distance);
+    --walk-position: sticky;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    /* Keep the document height stable while the browser restores its position. */
+    .track:not([data-walk]) {
+        --walk-space: var(--walk-distance);
+        --walk-position: sticky;
+    }
+}
+
+.track::after {
+    display: block;
+    height: var(--walk-space, 0px);
+    content: "";
+}
+
+.sticky {
+    position: var(--walk-position, relative);
+    top: 0;
+    isolation: isolate;
+    min-width: 0;
+    height: 100vh;
+    height: 100dvh;
+    background: #100c14;
+    color: var(--gallery-ink);
+}
+
+.hall {
+    --turn: 29deg;
+    --eye-line: 44%;
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    overflow: hidden;
+    background: #4c4d50;
+    perspective: clamp(310px, 74vw, 1160px);
+    perspective-origin: 50% var(--eye-line);
+}
+
+.camera {
+    position: absolute;
+    top: var(--eye-line);
+    left: 50%;
+    transform-style: preserve-3d;
+    transform: rotateY(calc(var(--look, 1) * var(--turn))) translate3d(var(--walk-x, 0px), 0, var(--walk, 0px));
+    transition: transform 620ms cubic-bezier(0.28, 0.7, 0.22, 1);
+}
+
+.track[data-walk="true"] .camera {
+    transition: none;
+}
+
+.bay {
+    position: absolute;
+    transform-style: preserve-3d;
+    transform: translateZ(var(--bay-z));
+}
+
+.wall,
+.floor,
+.ceiling,
+.backWall,
+.exhibit,
+.frame {
+    position: absolute;
+}
+
+.wall {
+    top: -270px;
+    left: -421px;
+    width: 842px;
+    height: 563px;
+    background:
+        linear-gradient(0deg, #695044 0 18px, #cb9d66 19px 22px, transparent 23px),
+        linear-gradient(180deg, #fff5db24, #74554148 65%, #60433888),
+        url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
+}
+
+.wallLeft {
+    transform: translateX(-570px) rotateY(90deg);
+}
+
+.wallRight {
+    transform: translateX(570px) rotateY(-90deg);
+}
+
+.bay[data-side="right"] .wallLeft::before,
+.bay[data-side="left"] .wallRight::before,
+.bay[data-side="right"] .roomWall[data-facing="left"]::before,
+.bay[data-side="left"] .roomWall[data-facing="right"]::before {
+    position: absolute;
+    top: 52px;
+    left: 31%;
+    width: 164px;
+    height: 257px;
+    border: 8px solid #cba779;
+    border-radius: 48% 48% 2px 2px / 31% 31% 2px 2px;
+    background:
+        linear-gradient(90deg, transparent 48%, #9d7956 49% 51%, transparent 52%),
+        repeating-linear-gradient(0deg, transparent 0 49px, #a88561 50px 53px),
+        linear-gradient(145deg, var(--glass-light, #edf4dc), var(--glass-mid, #a8d6ca) 53%, var(--glass-deep, #688e91));
+    box-shadow: 0 0 0 3px #866748, 0 4px 14px #6d534d85, inset 0 0 21px #54747743;
+    content: "";
+}
+
+.floor,
+.ceiling {
+    left: -571px;
+    width: 1142px;
+    height: 842px;
+}
+
+.floor {
+    top: -129px;
+    transform: rotateX(90deg);
+    background:
+        linear-gradient(90deg, #7658466e, #d6bd763b 23% 77%, #7658466e),
+        url("/images/small-works/fantasy/inlaid-floor.webp") center / 626px 732px repeat-y,
+        repeating-linear-gradient(0deg, transparent 0 126px, #80634852 127px 129px),
+        repeating-linear-gradient(90deg, transparent 0 154px, #80634852 155px 157px),
+        #c1a789;
+}
+
+.ceiling {
+    top: -691px;
+    transform: rotateX(-90deg);
+    background:
+        linear-gradient(90deg, transparent 23%, #69554c 23.5% 25%, transparent 25.4% 74.6%, #69554c 75% 76.5%, transparent 77%),
+        repeating-linear-gradient(0deg, #715747 0 12px, #ac865e 13px 15px, transparent 16px 140px),
+        linear-gradient(90deg, #745b4e, #b6a184 52%, #745b4e);
+}
+
+.ceiling::before,
+.ceiling::after {
+    position: absolute;
+    top: 75px;
+    bottom: 75px;
+    width: 7px;
+    border-radius: 2px;
+    background: #f4deb0;
+    box-shadow: 0 0 16px 5px #ffe3aa57;
+    content: "";
+}
+
+.ceiling::before {
+    left: 25%;
+}
+
+.ceiling::after {
+    right: 25%;
+}
+
+.bay[data-room="gallery"] {
+    --room-roof: -270px;
+}
+
+.bay[data-room="lightwell"] {
+    --room-roof: -415px;
+}
+
+.bay[data-room="vault"] {
+    --room-roof: -302px;
+    --glass-light: #f9e5af;
+    --glass-mid: #c6a16e;
+    --glass-deep: #776371;
+}
+
+.roomWall {
+    top: var(--room-roof);
+    left: calc(var(--wall-span) / -2);
+    width: var(--wall-span);
+    height: calc(293px - var(--room-roof));
+    transform: translateX(var(--wall-x)) rotateY(var(--wall-turn));
+}
+
+.roomFloor,
+.roomCeiling {
+    left: var(--room-left);
+    width: var(--room-width);
+    height: var(--room-depth);
+}
+
+.roomFloor {
+    top: calc(292px - var(--room-depth) / 2);
+}
+
+.roomCeiling {
+    top: calc(var(--room-roof) - var(--room-depth) / 2);
+}
+
+.bay[data-room="lightwell"] .roomWall {
+    background:
+        linear-gradient(0deg, #745847 0 23px, #d0aa76 24px 27px, transparent 28px),
+        linear-gradient(180deg, #fff8e74a, #f2dcc12c 48%, #7357485c),
+        url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
+}
+
+.bay[data-room="lightwell"] .roomFloor {
+    background:
+        linear-gradient(90deg, #7d604b6b, #fff0b633 27% 73%, #7d604b6b),
+        url("/images/small-works/fantasy/inlaid-floor.webp") center / 850px 860px repeat-y,
+        repeating-linear-gradient(0deg, transparent 0 130px, #9978575e 131px 133px),
+        repeating-linear-gradient(90deg, transparent 0 170px, #9978575e 171px 173px),
+        #ceb596;
+}
+
+.bay[data-room="lightwell"] .roomCeiling {
+    background: linear-gradient(90deg, #786250, #bc9f72 21% 79%, #786250);
+}
+
+.bay[data-room="lightwell"] .roomCeiling::before {
+    inset: 0 21%;
+    width: auto;
+    border-inline: 12px solid #a48662;
+    background:
+        repeating-linear-gradient(0deg, #987854 0 12px, #d6b786 13px 15px, transparent 16px 156px),
+        linear-gradient(90deg, #8abcc2, #e1f3df 50%, #82b0b7);
+    box-shadow: 0 0 28px #fff0c965;
+}
+
+.bay[data-room="lightwell"] .roomCeiling::after {
+    display: none;
+}
+
+.bay[data-room="vault"] .roomWall {
+    background:
+        linear-gradient(0deg, #253a45 0 26px, #a58665 27px 29px, transparent 30px),
+        linear-gradient(180deg, #5162851a, #18303d57 73%, #172c3885),
+        url("/images/small-works/fantasy/blue-stone.webp") center / 100% 100%;
+}
+
+.bay[data-room="vault"] .roomFloor {
+    background:
+        linear-gradient(90deg, #1d2b45a6, #3d53633e 45% 56%, #1d2b45a6),
+        url("/images/small-works/fantasy/slate-floor.webp") center / 720px 720px;
+}
+
+.bay[data-room="vault"] .roomCeiling {
+    background:
+        repeating-linear-gradient(0deg, #263842 0 12px, #4f5d66 13px 16px, transparent 17px 132px),
+        linear-gradient(90deg, #293944, #55717c 50%, #293944);
+}
+
+.bay[data-room="vault"] .roomCeiling::before,
+.bay[data-room="vault"] .roomCeiling::after {
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    background: #e9c88d;
+    box-shadow: 0 0 13px #eccc9688;
+}
+
+.portal {
+    --arch-start: 38px;
+    --arch-bridge: 78px;
+    --arch-stone: #cba270;
+    --arch-light: #e4bd86;
+    --arch-trim: #825c43;
+    position: absolute;
+    top: -415px;
+    left: calc(var(--portal-x) - var(--portal-width) / 2);
+    width: var(--portal-width);
+    height: 707px;
+    background: linear-gradient(180deg, #8d7056 0, #a88763 var(--arch-bridge), transparent var(--arch-bridge));
+    pointer-events: none;
+    transform: translateZ(418px);
+}
+
+.portal::before,
+.portal::after {
+    position: absolute;
+    box-sizing: border-box;
+    border: solid var(--arch-stone);
+    border-bottom: 0;
+    border-radius: 49% 49% 0 0 / 38% 38% 0 0;
+    content: "";
+}
+
+.portal::before {
+    inset: var(--arch-start) 0 0;
+    border-width: 52px 55px 0;
+    border-top-color: var(--arch-light);
+    box-shadow: 0 0 0 2px var(--arch-trim), inset 0 1px 8px #422e2963;
+}
+
+.portal::after {
+    inset: calc(var(--arch-start) + 44px) 46px 0;
+    border-width: 7px 9px 0;
+    border-color: var(--arch-trim);
+    box-shadow: 0 -2px 0 #f5d1a775;
+}
+
+.portal[data-gallery-arch="true"] {
+    --arch-start: 0px;
+    --arch-bridge: 0px;
+    top: -270px;
+    height: 562px;
+}
+
+.bay[data-room="vault"] .portal {
+    --arch-start: 110px;
+    --arch-bridge: 125px;
+    --arch-stone: #647e80;
+    --arch-light: #84979a;
+    --arch-trim: #a9906f;
+    background: linear-gradient(180deg, #4c6470 0 var(--arch-bridge), transparent var(--arch-bridge));
+}
+
+.planter {
+    position: absolute;
+    top: calc(292px - var(--plant-size) * 0.914);
+    left: calc(var(--plant-x) - var(--plant-size) / 2);
+    width: var(--plant-size);
+    aspect-ratio: 384 / 351;
+    background: url("/images/small-works/fantasy/planter.webp") center / contain no-repeat;
+    filter: drop-shadow(0 6px 5px #392f265e);
+    pointer-events: none;
+    transform: translateZ(var(--plant-z));
+}
+
+.planter[data-mirrored="true"] {
+    transform: translateZ(var(--plant-z)) scaleX(-1);
+}
+
+.bay[data-room="vault"] .planter {
+    filter: brightness(0.76) saturate(0.8) drop-shadow(0 6px 6px #15202495);
+}
+
+.backWall {
+    top: -270px;
+    left: -570px;
+    width: 1140px;
+    height: 563px;
+    transform: translateZ(var(--bay-z));
+    background:
+        linear-gradient(90deg, transparent 33%, #88717244 33.15%, transparent 33.4% 66.6%, #88717244 66.75%, transparent 67%),
+        radial-gradient(ellipse at 50% 18%, #6f6066, #4a404c 43%, #24202a 100%);
+}
+
+.closingWall {
+    top: -318px;
+    left: -575px;
+    width: 1150px;
+    height: 611px;
+    transform: translate3d(var(--end-x), 0, var(--bay-z));
+    background:
+        radial-gradient(ellipse at 50% 38%, #e1b7784f, #24374747 77%),
+        url("/images/small-works/fantasy/blue-stone.webp") center / 100% 100%;
+}
+
+.closingWall::before {
+    position: absolute;
+    inset: 19px 100px 0;
+    border: 24px solid #a99177;
+    border-bottom: 0;
+    border-radius: 47% 47% 0 0 / 38% 38% 0 0;
+    background:
+        radial-gradient(ellipse at 50% 34%, #bb9e717e, #4a6c8047 68%, #2334478b),
+        url("/images/small-works/fantasy/blue-stone.webp") center / 100% 100%;
+    box-shadow: 0 0 0 3px #dfbf86, inset 0 0 0 2px #d4ac70, inset 0 0 32px #27374498;
+    content: "";
+}
+
+/* The frame and its backing share one sized 3D plane. */
+.exhibit {
+    --exhibit-x: 335px;
+    --exhibit-turn: -56deg;
+    --relative-stop: calc(var(--exhibit-stop) - var(--position, 0));
+    top: -270px;
+    left: -367px;
+    width: 734px;
+    height: 562px;
+    border-inline: 1px solid #80707845;
+    background:
+        linear-gradient(0deg, #795b44 0 11px, #c99d66 12px 15px, transparent 16px),
+        radial-gradient(ellipse at 53% 35%, #fae1b636, #523d3b6b 88%),
+        url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
+    backface-visibility: hidden;
+    opacity: clamp(0, calc((var(--relative-stop) + 0.94) / 0.17), 1);
+    transform: translateX(var(--exhibit-x)) rotateY(var(--exhibit-turn));
+}
+
+.bay[data-side="left"] .exhibit {
+    --exhibit-x: -335px;
+    --exhibit-turn: 56deg;
+}
+
+.exhibit[data-display="pier"] {
+    left: -262px;
+    width: 524px;
+    background:
+        linear-gradient(90deg, #8f6950 0 2%, #e5bd841f 3% 97%, #8f6950 98%),
+        linear-gradient(180deg, #efc89023, #5e453e69),
+        url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
+    opacity: clamp(0, calc((var(--relative-stop) + 0.54) / 0.15), 1);
+}
+
+.bay[data-room="vault"] .exhibit[data-display="pier"] {
+    background:
+        linear-gradient(90deg, #4a4545 0 2%, transparent 3% 97%, #4a4545 98%),
+        radial-gradient(ellipse at 50% 32%, #af9e7057, #28384562 92%),
+        url("/images/small-works/fantasy/blue-stone.webp") center / 100% 100%;
+}
+
+.exhibit[data-display="pier"] .frame {
+    top: 104px;
+    left: calc(50% - 240px);
+    width: 480px;
+    height: 288px;
+}
+
+.exhibit[data-display="island"],
+.exhibit[data-display="end"] {
+    border: 0;
+    background: none;
+}
+
+.exhibit[data-display="island"] {
+    opacity: clamp(0, calc((var(--relative-stop) + 0.54) / 0.15), 1);
+}
+
+.exhibit[data-display="island"]::before {
+    position: absolute;
+    inset: 446px calc(50% - 80px) 0;
+    background:
+        linear-gradient(0deg, #967052 0 10px, #dab079 11px 13px, transparent 14px),
+        linear-gradient(90deg, #754e385c, #dcae6a3d 44%, #7a58436b),
+        url("/images/small-works/fantasy/sandstone.webp") center / 160px 133px;
+    box-shadow: 0 10px 18px #3b2a247a;
+    content: "";
+}
+
+.frame {
+    --stop-distance: max(var(--relative-stop), calc(-1 * var(--relative-stop)));
+    top: 62px;
+    left: calc(50% - 330px);
+    width: 660px;
+    height: 396px;
+    overflow: hidden;
+    border: 3px solid #a6774f;
+    background: #edd4a2;
+    box-shadow: inset 0 0 0 2px #fff0ca, 0 3px 0 #684a3d, 0 12px 24px #3125239c;
+    opacity: clamp(0, calc((0.49 - var(--stop-distance)) / 0.19), 1);
+}
+
+.artwork {
+    position: absolute;
+    inset: 2.3%;
+    overflow: hidden;
+    background: #14111f;
+}
+
+.artwork > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hallShade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, #15101bdc, #1b142270 15%, transparent 34%),
+        radial-gradient(ellipse at 50% 42%, transparent 45%, #21152175 100%);
+}
+
+.placard {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem clamp(0.9rem, 2vw, 2rem);
+    padding: clamp(1.45rem, 5svh, 3.5rem) var(--gallery-gutter) max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+    background: linear-gradient(0deg, #100b14e8, #100b14b8 45%, transparent);
+    pointer-events: none;
+}
+
+.projectCopy {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.1rem;
+    pointer-events: auto;
+    text-shadow: 0 2px 12px #100b14;
+}
+
+.projectCopy h3 {
+    margin: 0;
+    color: #f3e8d8;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.15rem, 2.35vw, 2.2rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-self: center;
+    column-gap: clamp(0.45rem, 1.25vw, 1rem);
+    pointer-events: auto;
+}
+
+.actions > details {
+    margin-inline-start: auto;
+}
+
+.projectLink {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--gallery-accent);
+}
+
+.projectLink:hover {
+    color: var(--gallery-ink);
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 0.24rem;
+}
+
+.controls button {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--gallery-ink);
+    transition: background-color 150ms;
+}
+
+.controls button:hover:not([aria-disabled="true"]) {
+    background: #f1deca19;
+}
+
+.controls button[aria-disabled="true"] {
+    color: #ab9ca5;
+    cursor: default;
+}
+
+.controls button:focus-visible,
+.projectLink:focus-visible {
+    outline: 2px solid var(--gallery-accent);
+    outline-offset: 2px;
+}
+
+.counter {
+    min-width: 2.8rem;
+    color: var(--gallery-muted);
+    font-size: 0.74rem;
+    white-space: nowrap;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.staticProjects {
+    padding: 1rem var(--gallery-gutter);
+    color: var(--gallery-ink);
+}
+
+@media (max-width: 680px) {
+    .hall {
+        --turn: 31deg;
+        --eye-line: 42%;
+        perspective: clamp(260px, 74vw, 503px);
+    }
+
+    .placard {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.1rem;
+    }
+
+    .actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 430px) {
+    .controls {
+        gap: 0.125rem;
+    }
+
+    .counter {
+        min-width: 2.25rem;
+    }
+}
+
+@media (max-height: 500px) {
+    .hall {
+        --eye-line: 43%;
+    }
+
+    .heading {
+        inset-block-start: max(4.45rem, calc(env(safe-area-inset-top) + 4.25rem));
+    }
+
+    .placard {
+        padding-top: 1.75rem;
+        padding-bottom: max(0.7rem, calc(env(safe-area-inset-bottom) + 0.5rem));
+    }
+
+    .projectCopy h3 {
+        font-size: clamp(1.2rem, 2.7vw, 1.75rem);
+    }
+}
+
+@media (scripting: none) {
+    .instruction,
+    .controls,
+    .actions > details {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hall {
+        display: grid;
+        place-items: center;
+        background: radial-gradient(ellipse at 50% 32%, #8a735d, #352b3a 80%);
+        perspective: none;
+    }
+
+    .camera,
+    .bay[data-current="true"],
+    .exhibit {
+        display: contents;
+        transform: none;
+        transition: none;
+    }
+
+    .bay:not([data-current="true"]),
+    .wall,
+    .floor,
+    .ceiling,
+    .portal,
+    .planter,
+    .backWall,
+    .hallShade {
+        display: none;
+    }
+
+    .frame {
+        position: relative;
+        inset: auto;
+        width: min(650px, 85vw, 93svh);
+        height: auto;
+        aspect-ratio: 660 / 396;
+        transform: none;
+        opacity: 1;
+    }
+
+    .exhibit[data-display="pier"] .frame {
+        inset: auto;
+        width: min(650px, 85vw, 93svh);
+        height: auto;
+    }
+
+    .exhibit[data-display="island"]::before {
+        content: none;
+    }
+}
