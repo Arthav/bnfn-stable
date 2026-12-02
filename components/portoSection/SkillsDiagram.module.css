@@ -1,0 +1,436 @@
+.diagram {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 1.37;
+  isolation: isolate;
+  color: #f6eddf;
+  --signal: #b0eee5;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.diagram::before {
+  position: absolute;
+  inset: 6% 6% 13% 4%;
+  background:
+    radial-gradient(ellipse at 51% 65%, #325f652a, transparent 65%),
+    repeating-linear-gradient(90deg, #b3a4971b 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(0deg, #b3a4971b 0 1px, transparent 1px 16.66%);
+  mask-image: radial-gradient(ellipse at center, black 23%, #0009 54%, transparent 77%);
+  content: "";
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  perspective: 185cqi;
+  perspective-origin: 49% 44%;
+}
+
+.camera {
+  position: absolute;
+  inset: 43% auto auto 46.8%;
+  scale: 1;
+  transform: rotateX(-25deg) rotateY(-27deg);
+  transform-style: preserve-3d;
+  transition: transform 290ms var(--ease-out), scale 290ms var(--ease-out);
+}
+
+[data-stack-dragging] .camera {
+  transition: none;
+}
+
+.plate,
+.rail {
+  position: absolute;
+  transform-style: preserve-3d;
+  transition: transform 280ms var(--ease-out);
+}
+
+.plate {
+  --width: 62cqi;
+  --depth: 28cqi;
+  --thickness: 7.5cqi;
+  --rim: #7f9ca1;
+  --surface-light: #3d4d59;
+  --surface-dark: #293139;
+  --front-light: #2b3944;
+  --front-dark: #1a242f;
+  --side-light: #25323c;
+  --side-dark: #17212a;
+  --line: #b9cdc855;
+  --y: -16cqi;
+  --trace-delay: 0s;
+  transform: translate3d(0, calc(var(--y) + var(--lift, 0cqi)), var(--pull, 0cqi))
+    scale3d(1, var(--rise, 1), var(--lengthen, 1));
+}
+
+.plate[data-stack-layer="languages"] {
+  --y: 0cqi;
+  --trace-delay: -1.55s;
+  --rim: #a17b6c;
+  --surface-light: #4c3c47;
+  --surface-dark: #342932;
+  --front-light: #392b36;
+  --front-dark: #261e27;
+  --side-light: #30232e;
+  --side-dark: #1f1923;
+  --line: #d9aea35a;
+}
+
+.plate[data-stack-layer="data"] {
+  --y: 16cqi;
+  --trace-delay: -3.15s;
+  --rim: #759b91;
+  --surface-light: #344a49;
+  --surface-dark: #233637;
+  --front-light: #233c3c;
+  --front-dark: #192a2c;
+  --side-light: #203336;
+  --side-dark: #17272b;
+  --line: #c1d9c558;
+}
+
+.plate[data-selected="true"] {
+  --lift: -1.2cqi;
+  --pull: 8cqi;
+  --rise: 1.23;
+  --lengthen: 1.08;
+  --rim: #c1f9e9;
+}
+
+.diagram[data-active-layer] .plate:not([data-selected]) {
+  --dim: 24%;
+  --trace-light: 0.61;
+  --label-ink: #cec9c4;
+}
+
+.face {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  box-sizing: border-box;
+  border: 1px solid var(--rim);
+  backface-visibility: hidden;
+}
+
+.deck {
+  width: var(--width);
+  height: var(--depth);
+  transform: translate(-50%, -50%) translateY(calc(var(--thickness) / -2)) rotateX(90deg);
+  background:
+    repeating-linear-gradient(0deg, #e7e3df07 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface-light), #16151a var(--dim, 0%)), var(--surface-dark) 76%);
+  box-shadow: inset 0 0 0 0.6cqi #13121840, inset 0 0 0 0.78cqi #ffffff14;
+}
+
+.underside {
+  transform: translate(-50%, -50%) translateY(calc(var(--thickness) / 2)) rotateX(-90deg);
+  background: repeating-linear-gradient(0deg, #ffffff07 0 1px, transparent 1px 6px),
+    linear-gradient(145deg, var(--side-dark), var(--surface-dark));
+}
+
+.underside .terminals {
+  opacity: 0.4;
+}
+
+.etch {
+  position: absolute;
+  inset: 14% 7%;
+  border: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 16.66%),
+    repeating-linear-gradient(0deg, var(--line) 0 1px, transparent 1px 25%);
+  background-position: -1px -1px;
+  opacity: 0.62;
+}
+
+.trace {
+  position: absolute;
+  inset: 9% 8%;
+  background: linear-gradient(102deg, #67bdbb9e, #c6ffef 64%, #77d8cdc8);
+  opacity: calc(0.86 * var(--trace-light, 1));
+  clip-path: polygon(8% 16%, 40% 16%, 57% 47%, 83% 47%, 83% 85%, 81.8% 85%, 81.8% 49%, 56.4% 49%, 39.4% 18.2%, 8% 18.2%);
+}
+
+.plate[data-stack-layer="languages"] .trace {
+  clip-path: polygon(8% 16%, 29% 16%, 29% 45%, 43% 67%, 62% 67%, 74% 47%, 83% 47%, 83% 85%, 81.8% 85%, 81.8% 49%, 74.5% 49%, 62.6% 69%, 42.4% 69%, 27.8% 46%, 27.8% 18.2%, 8% 18.2%);
+}
+
+.plate[data-stack-layer="data"] .trace {
+  clip-path: polygon(8% 16%, 36% 16%, 48% 34%, 66% 34%, 66% 71%, 75% 84%, 83% 84%, 83% 86.2%, 74.6% 86.2%, 64.8% 72%, 64.8% 36%, 47.6% 36%, 35.6% 18.2%, 8% 18.2%);
+}
+
+.terminals {
+  position: absolute;
+  inset: 9% 8%;
+  color: var(--signal);
+  opacity: var(--trace-light, 1);
+  background:
+    radial-gradient(circle at 8% 17%, currentColor 0 0.53cqi, transparent 0.65cqi),
+    radial-gradient(circle at 82.3% 85%, currentColor 0 0.53cqi, transparent 0.65cqi),
+    radial-gradient(circle at 96% 4%, var(--rim) 0 0.3cqi, transparent 0.41cqi),
+    radial-gradient(circle at 3% 96%, var(--rim) 0 0.3cqi, transparent 0.41cqi);
+}
+
+.front,
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqi;
+  width: var(--width);
+  height: var(--thickness);
+  padding-inline: 2.05cqi;
+  transform: translate(-50%, -50%) rotateY(var(--face-turn, 0deg)) translateZ(calc(var(--depth) / 2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--front-light), #16151a var(--dim, 0%)), var(--front-dark));
+  color: var(--label-ink, #f6eddf);
+  box-shadow: inset 0 1px #ffffff14;
+}
+
+.back {
+  --face-turn: 180deg;
+}
+
+.plate[data-selected="true"] :is(.front, .back) {
+  background: linear-gradient(160deg, #3a6464, var(--front-dark) 87%);
+  color: #fffdf5;
+  --tool-ink: #c1f9e9;
+}
+
+.plate[data-selected="true"] .trace {
+  opacity: 1;
+}
+
+.hitbox {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hitbox:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -3px;
+}
+
+.layerName {
+  margin: 0;
+  font-size: clamp(0.64rem, 2.65cqi, 1.08rem);
+  font-weight: 720;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35cqi 1.35cqi;
+  margin: 0;
+  padding: 0;
+  color: var(--tool-ink, var(--label-ink, #e7dbce));
+  font-size: clamp(0.64rem, 2.06cqi, 1rem);
+  font-weight: 620;
+  line-height: 1.2;
+  list-style: none;
+}
+
+.tools li {
+  white-space: nowrap;
+}
+
+.side {
+  width: var(--depth);
+  height: var(--thickness);
+  transform: translate(-50%, -50%) rotateY(var(--side-turn, 90deg)) translateZ(calc(var(--width) / 2));
+  background:
+    repeating-linear-gradient(90deg, #d9dbda17 0 1px, transparent 1px 1.05cqi),
+    linear-gradient(180deg, var(--side-light), var(--side-dark));
+  box-shadow: inset 0 1px #faf8f921, inset 0 -1px #05030650;
+}
+
+.left {
+  --side-turn: -90deg;
+}
+
+.rail {
+  --width: 4.4cqi;
+  --depth: 9.6cqi;
+  --height: 48.8cqi;
+  --rim: #a4806d;
+  --pin: #b4927e;
+  transform: translate3d(38cqi, var(--drop, 0cqi), var(--pull, 0cqi)) scale3d(var(--widen, 1), 1, 1);
+}
+
+.rail[data-selected="true"] {
+  --drop: 0.65cqi;
+  --pull: 7.1cqi;
+  --widen: 1.38;
+  --rim: #a9e6de;
+  --pin: var(--signal);
+}
+
+.railFront {
+  width: var(--width);
+  height: var(--height);
+  transform: translate(-50%, -50%) rotateY(var(--face-turn, 0deg)) translateZ(calc(var(--depth) / 2));
+  background:
+    radial-gradient(circle at 50% 11%, var(--pin) 0 0.24cqi, #1c1a20 0.32cqi 0.55cqi, transparent 0.64cqi),
+    radial-gradient(circle at 50% 37%, var(--pin) 0 0.24cqi, #1c1a20 0.32cqi 0.55cqi, transparent 0.64cqi),
+    radial-gradient(circle at 50% 63%, var(--pin) 0 0.24cqi, #1c1a20 0.32cqi 0.55cqi, transparent 0.64cqi),
+    radial-gradient(circle at 50% 89%, var(--pin) 0 0.24cqi, #1c1a20 0.32cqi 0.55cqi, transparent 0.64cqi),
+    linear-gradient(90deg, #66504b, #483837 24%, #322830 91%, #856454);
+}
+
+.railBack {
+  --face-turn: 180deg;
+}
+
+.railSide {
+  width: var(--depth);
+  height: var(--height);
+  transform: translate(-50%, -50%) rotateY(var(--side-turn, 90deg)) translateZ(calc(var(--width) / 2));
+  background: linear-gradient(90deg, #221c24, #35282e);
+}
+
+.railLeft {
+  --side-turn: -90deg;
+}
+
+.railTop {
+  width: var(--width);
+  height: var(--depth);
+  transform: translate(-50%, -50%) translateY(calc(var(--height) / -2)) rotateX(90deg);
+  background: linear-gradient(135deg, #8f6c60, #584441 76%);
+}
+
+.railBottom {
+  transform: translate(-50%, -50%) translateY(calc(var(--height) / 2)) rotateX(-90deg);
+}
+
+.railLabel {
+  position: absolute;
+  right: 24.8%;
+  bottom: 0;
+  left: 8%;
+  display: flex;
+  align-items: center;
+  gap: 1.65cqi;
+  min-height: 4cqi;
+  border-top: 1px solid #806355;
+  padding-top: 1.1cqi;
+}
+
+.railLabel[data-selected="true"] {
+  border-color: var(--signal);
+  color: var(--signal);
+  --tool-ink: #f6f6e9;
+}
+
+.railLabel::after {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: 1px;
+  height: 1.2cqi;
+  background: #806355;
+  content: "";
+}
+
+.railLabel[data-selected="true"]::after {
+  background: var(--signal);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plate:hover:not([data-selected]),
+  .rail:hover:not([data-selected]) {
+    --rim: #b5d8cc;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diagram[data-motion-visible="true"] .plate:not([data-selected]) .trace {
+    animation: source-current 5.6s var(--trace-delay) ease-in-out infinite;
+  }
+
+  .diagram[data-motion-visible="true"] .deck:not(.underside)::after {
+    position: absolute;
+    inset: 15% 8% auto;
+    height: max(1px, 0.2cqi);
+    background: linear-gradient(90deg, transparent, #aaf9e6 45%, transparent);
+    animation: deck-scan 8.4s var(--trace-delay) linear infinite;
+    pointer-events: none;
+    content: "";
+  }
+}
+
+@keyframes source-current {
+  0%, 100% { opacity: calc(0.73 * var(--trace-light, 1)); }
+  34%, 45%, 48%, 62% { opacity: calc(0.96 * var(--trace-light, 1)); }
+  46% { opacity: calc(0.65 * var(--trace-light, 1)); }
+}
+
+@keyframes deck-scan {
+  0%, 65% { opacity: 0; transform: translateY(0); }
+  69%, 82% { opacity: 0.5; }
+  86%, 100% { opacity: 0; transform: translateY(19.5cqi); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camera,
+  .plate,
+  .rail {
+    transition: none;
+  }
+}
+
+@media (max-width: 38rem) {
+  .diagram {
+    aspect-ratio: 1.1;
+  }
+
+  .camera {
+    inset-block-start: 40.8%;
+  }
+
+  .plate {
+    --thickness: max(2.75rem, 14.2cqi);
+    --y: -19.75cqi;
+  }
+
+  .plate[data-stack-layer="data"] {
+    --y: 19.75cqi;
+  }
+
+  .plate[data-selected="true"] {
+    --pull: 4cqi;
+    --rise: 1.17;
+  }
+
+  .front,
+  .back,
+  .railLabel {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 0.3rem;
+  }
+
+  .layerName {
+    font-size: clamp(0.74rem, 3.06cqi, 1rem);
+  }
+
+  .tools {
+    gap: 0.13rem 0.46rem;
+    font-size: clamp(0.61rem, 2.2cqi, 0.82rem);
+    line-height: 1.12;
+  }
+
+  .rail {
+    --height: 53cqi;
+  }
+
+  .rail[data-selected="true"] {
+    --pull: 4.1cqi;
+  }
+}
