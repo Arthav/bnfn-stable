@@ -1,12 +1,13 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 
 export default function Template({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
 
-    if (pathname === "/") return children;
+    // The homepage has its own entrance choreography without an obscuring curtain.
+    if (pathname === "/") return <>{children}</>;
 
     return (
         <>
