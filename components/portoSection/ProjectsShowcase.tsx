@@ -1,11 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
-import { arrayMove } from "@dnd-kit/sortable";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from "lucide-react";
 import SmallWorksHall from "./SmallWorksHall";
-import SmallWorksIndex from "./SmallWorksIndex";
 import useSmallWorksWalk from "./useSmallWorksWalk";
 import styles from "./SmallWorksGallery.module.css";
 
@@ -17,7 +15,7 @@ interface Project {
     githubUrl?: string;
 }
 
-const initialProjects: Project[] = [
+const projects: readonly Project[] = [
     {
         id: "rezor",
         title: "Rezor",
@@ -81,8 +79,20 @@ const initialProjects: Project[] = [
     },
 ];
 
+const exhibits = projects.map(({ id }) => ({
+    id,
+    artwork: (
+        <Image
+            src={`/images/small-works/${id}.webp`}
+            width={1200}
+            height={720}
+            alt=""
+            unoptimized
+        />
+    ),
+}));
+
 export default function ProjectsShowcase() {
-    const [projects, setProjects] = useState(initialProjects);
     const [announcement, setAnnouncement] = useState("");
     const nextButton = useRef<HTMLButtonElement>(null);
     const moveFocusFromProjectLink = useCallback(() => {
@@ -90,47 +100,12 @@ export default function ProjectsShowcase() {
             nextButton.current?.focus({ preventScroll: true });
         }
     }, []);
-    const { trackRef, stickyRef, cameraRef, activeIndex, trackStops, selectStop, step } = useSmallWorksWalk(projects.length, moveFocusFromProjectLink);
+    const { trackRef, stickyRef, cameraRef, activeIndex, trackStops, step } = useSmallWorksWalk(projects.length, moveFocusFromProjectLink);
     const currentProject = projects[activeIndex];
-    const exhibits = useMemo(
-        () => projects.map(({ id }) => ({
-            id,
-            artwork: (
-                <Image
-                    src={`/images/small-works/${id}.webp`}
-                    width={1200}
-                    height={720}
-                    alt=""
-                    unoptimized
-                />
-            ),
-        })),
-        [projects],
-    );
-
-    function announceStop(index: number) {
-        setAnnouncement(`Project ${index + 1} of ${projects.length}, ${projects[index].title}.`);
-    }
-
-    function openProjectAt(index: number) {
-        selectStop(index);
-        announceStop(index);
-    }
 
     function stepToProject(direction: -1 | 1) {
         const index = step(direction);
-        announceStop(index);
-    }
-
-    function reorderProjects(activeId: string, overId: string) {
-        const from = projects.findIndex((project) => project.id === activeId);
-        const to = projects.findIndex((project) => project.id === overId);
-        if (from < 0 || to < 0 || from === to) return;
-
-        const reordered = arrayMove(projects, from, to);
-        const nextIndex = reordered.findIndex((project) => project.id === currentProject.id);
-        setProjects(reordered);
-        if (nextIndex !== activeIndex) selectStop(nextIndex);
+        setAnnouncement(projects[index].title);
     }
 
     return (
@@ -180,44 +155,33 @@ export default function ProjectsShowcase() {
                                 </a>
                             )}
                         </div>
-                        <div className={styles.actions}>
-                            <div className={styles.controls} role="group" aria-label="Gallery navigation">
-                                <button
-                                    type="button"
-                                    aria-label="Previous project"
-                                    aria-controls="small-works-project"
-                                    aria-disabled={activeIndex === 0}
-                                    onClick={() => activeIndex > 0 && stepToProject(-1)}
-                                >
-                                    <ArrowLeft size={19} aria-hidden="true" />
-                                </button>
-                                <span className={styles.counter}>
-                                    {String(activeIndex + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
-                                </span>
-                                <button
-                                    ref={nextButton}
-                                    type="button"
-                                    aria-label="Next project"
-                                    aria-controls="small-works-project"
-                                    aria-disabled={activeIndex === projects.length - 1}
-                                    onClick={() => activeIndex < projects.length - 1 && stepToProject(1)}
-                                >
-                                    <ArrowRight size={19} aria-hidden="true" />
-                                </button>
-                            </div>
-                            <SmallWorksIndex
-                                projects={projects}
-                                activeProjectId={currentProject.id}
-                                onSelect={openProjectAt}
-                                onReorder={reorderProjects}
-                            />
+                        <div className={styles.controls} role="group" aria-label="Gallery navigation">
+                            <button
+                                type="button"
+                                aria-label="Previous project"
+                                aria-controls="small-works-project"
+                                aria-disabled={activeIndex === 0}
+                                onClick={() => activeIndex > 0 && stepToProject(-1)}
+                            >
+                                <ArrowLeft size={19} aria-hidden="true" />
+                            </button>
+                            <button
+                                ref={nextButton}
+                                type="button"
+                                aria-label="Next project"
+                                aria-controls="small-works-project"
+                                aria-disabled={activeIndex === projects.length - 1}
+                                onClick={() => activeIndex < projects.length - 1 && stepToProject(1)}
+                            >
+                                <ArrowRight size={19} aria-hidden="true" />
+                            </button>
                         </div>
                     </div>
                     <span className="sr-only" role="status">{announcement}</span>
                 </div>
                 <noscript>
                     <ul className={styles.staticProjects}>
-                        {initialProjects.map((project) => (
+                        {projects.map((project) => (
                             <li key={project.id}>
                                 {project.liveUrl ? <a href={project.liveUrl}>{project.title}</a> : project.title}
                             </li>

@@ -327,17 +327,13 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
         };
     }, [finalStop, trackStops, updateStop]);
 
-    function selectStop(index: number, behavior: ScrollBehavior = "instant") {
-        const stop = Math.max(0, Math.min(finalStop, index));
-        if (navigate.current) navigate.current(stop, behavior);
+    function step(direction: Direction) {
+        const stop = Math.max(0, Math.min(finalStop, (requestedStop.current ?? currentStop.current) + direction));
+        if (navigate.current) navigate.current(stop, "smooth");
         else updateStop(stop);
 
         return stop;
     }
 
-    function step(direction: Direction) {
-        return selectStop((requestedStop.current ?? currentStop.current) + direction, "smooth");
-    }
-
-    return { trackRef, stickyRef, cameraRef, activeIndex, trackStops, selectStop, step };
+    return { trackRef, stickyRef, cameraRef, activeIndex, trackStops, step };
 }

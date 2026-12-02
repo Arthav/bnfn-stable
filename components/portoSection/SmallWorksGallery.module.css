@@ -1,6 +1,5 @@
 .section {
     --gallery-ink: #fff4e8;
-    --gallery-muted: #cdbdc7;
     --gallery-accent: #eebf8e;
     --gallery-gutter: clamp(1rem, 4vw, 4rem);
     width: 100%;
@@ -548,20 +547,6 @@
     overflow-wrap: anywhere;
 }
 
-.actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    align-self: center;
-    column-gap: clamp(0.45rem, 1.25vw, 1rem);
-    pointer-events: auto;
-}
-
-.actions > details {
-    margin-inline-start: auto;
-}
-
 .projectLink {
     display: grid;
     flex: 0 0 44px;
@@ -578,7 +563,9 @@
 .controls {
     display: flex;
     align-items: center;
+    justify-self: end;
     gap: 0.24rem;
+    pointer-events: auto;
 }
 
 .controls button {
@@ -610,15 +597,6 @@
     outline-offset: 2px;
 }
 
-.counter {
-    min-width: 2.8rem;
-    color: var(--gallery-muted);
-    font-size: 0.74rem;
-    white-space: nowrap;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
 .staticProjects {
     padding: 1rem var(--gallery-gutter);
     color: var(--gallery-ink);
@@ -636,18 +614,14 @@
         gap: 0.1rem;
     }
 
-    .actions {
-        justify-content: flex-start;
+    .controls {
+        justify-self: start;
     }
 }
 
 @media (max-width: 430px) {
     .controls {
         gap: 0.125rem;
-    }
-
-    .counter {
-        min-width: 2.25rem;
     }
 }
 
@@ -672,8 +646,7 @@
 
 @media (scripting: none) {
     .instruction,
-    .controls,
-    .actions > details {
+    .controls {
         display: none;
     }
 }
