@@ -1,168 +1,212 @@
 "use client";
 
-import {
-  Navbar as NextUINavbar,
-  NavbarContent,
-  NavbarMenu,
-  NavbarMenuToggle,
-  NavbarBrand,
-  NavbarItem,
-  NavbarMenuItem,
-} from "@nextui-org/navbar";
-import { Button } from "@nextui-org/button";
-import { Kbd } from "@nextui-org/kbd";
-import { Link } from "@nextui-org/link";
-import { Input } from "@nextui-org/input";
-import { link as linkStyles } from "@nextui-org/theme";
-import NextLink from "next/link";
-import clsx from "clsx";
-import { useEffect, useRef, useState } from "react";
-
-import { siteConfig } from "@/config/site";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BNFNWordmark } from "@/components/icons";
 import { ThemeSwitch } from "@/components/theme-switch";
-import {
-  TwitterIcon,
-  GithubIcon,
-  DiscordIcon,
-  HeartFilledIcon,
-  SearchIcon,
-  BNFNLogo,
-} from "@/components/icons";
+import { siteConfig } from "@/config/site";
+import styles from "./Navbar.module.css";
 
-export const Navbar = () => {
+const DESKTOP_NAV = "(min-width: 768px)";
+const PORTFOLIO_LINKS = [
+  { label: "Work", href: "/#showcase" },
+  { label: "Experience", href: "/#experience" },
+  { label: "Contact", href: "/#contact" },
+];
+const PLAYGROUND_LINKS = siteConfig.navItems.filter(({ href }) => href !== "/");
+
+type Disclosure = "playground" | "mobile";
+type NavItem = { label: string; href: string };
+
+function PlaygroundLinks({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  return PLAYGROUND_LINKS.map(({ label, href }) => (
+    <li key={href}>
+      <a
+        className={styles.panelLink}
+        href={href}
+        aria-current={pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined}
+        onClick={onNavigate}
+      >
+        {label}
+      </a>
+    </li>
+  ));
+}
+
+function PortfolioLink({
+  item,
+  className,
+  onNavigate,
+}: {
+  item: NavItem;
+  className: string;
+  onNavigate: () => void;
+}) {
+  // Native fragments land at their target even when entering from a different route.
+  return <a className={className} href={item.href} onClick={onNavigate}>{item.label}</a>;
+}
+
+export function Navbar() {
+  const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
+  const playgroundTrigger = useRef<HTMLButtonElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
   const [isHidden, setIsHidden] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const lastScrollYRef = useRef(0);
-  const tickingRef = useRef(false);
+  const [openMenu, setOpenMenu] = useState<Disclosure | null>(null);
+  const isPlaygroundOpen = openMenu === "playground";
+  const isMobileOpen = openMenu === "mobile";
 
   useEffect(() => {
-    lastScrollYRef.current = window.scrollY;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let lastY = window.scrollY;
+    let frame = 0;
+
+    const updateVisibility = () => {
+      frame = 0;
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastY;
+
+      if (currentY < 32) {
+        setIsHidden(false);
+        lastY = currentY;
+      } else if (Math.abs(delta) > 8) {
+        setIsHidden(delta > 0);
+        lastY = currentY;
+      }
+    };
 
     const handleScroll = () => {
-      if (tickingRef.current) return;
-
-      tickingRef.current = true;
-
-      window.requestAnimationFrame(() => {
-        const currentScrollY = window.scrollY;
-        const scrollDelta = currentScrollY - lastScrollYRef.current;
-
-        if (currentScrollY < 32) {
-          setIsHidden(false);
-        } else if (scrollDelta > 8) {
-          setIsHidden(true);
-        } else if (scrollDelta < -8) {
-          setIsHidden(false);
-        }
-
-        lastScrollYRef.current = currentScrollY;
-        tickingRef.current = false;
-      });
+      if (!reducedMotion.matches && !frame) frame = window.requestAnimationFrame(updateVisibility);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
 
-  const shouldHideNavbar = isHidden && !isMenuOpen;
+  const closeMenu = useCallback((restoreFocus = false) => {
+    if (restoreFocus) {
+      const trigger = openMenu === "playground" ? playgroundTrigger : mobileTrigger;
+      trigger.current?.focus({ preventScroll: true });
+    }
+    setOpenMenu(null);
+  }, [openMenu]);
 
-  const searchInput = (
-    <Input
-      aria-label="Search"
-      classNames={{
-        inputWrapper: "bg-default-100",
-        input: "text-sm",
-      }}
-      endContent={
-        <Kbd className="hidden lg:inline-block" keys={["command"]}>
-          K
-        </Kbd>
+  useEffect(() => {
+    if (!openMenu) return;
+
+    const desktop = window.matchMedia(DESKTOP_NAV);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      closeMenu(true);
+    };
+    const handleOutside = (event: Event) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        closeMenu();
       }
-      labelPlacement="outside"
-      placeholder="Search..."
-      startContent={
-        <SearchIcon className="text-base text-default-400 pointer-events-none flex-shrink-0" />
+    };
+    const handleBreakpoint = () => {
+      const nextTrigger = desktop.matches ? playgroundTrigger.current : mobileTrigger.current;
+      if (headerRef.current?.contains(document.activeElement) || document.activeElement === document.body) {
+        nextTrigger?.focus({ preventScroll: true });
       }
-      type="search"
-    />
-  );
+      closeMenu();
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("focusin", handleOutside);
+    desktop.addEventListener("change", handleBreakpoint);
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
+      desktop.removeEventListener("change", handleBreakpoint);
+    };
+  }, [closeMenu, openMenu]);
+
+  function toggleMenu(menu: Disclosure) {
+    setOpenMenu((current) => current === menu ? null : menu);
+  }
+
+  function handleNavigate() {
+    if (openMenu) closeMenu(true);
+  }
 
   return (
-    <NextUINavbar
-      className={clsx(
-        "transition-transform duration-300 ease-out will-change-transform",
-        shouldHideNavbar ? "-translate-y-full" : "translate-y-0"
-      )}
-      isMenuOpen={isMenuOpen}
-      maxWidth="xl"
-      onMenuOpenChange={setIsMenuOpen}
-      position="sticky"
+    <header
+      ref={headerRef}
+      className={styles.header}
+      data-scroll-hidden={isHidden && !openMenu}
     >
-      <NavbarContent className="basis-1/5 sm:basis-full" justify="start">
-        <NavbarBrand as="li" className="gap-3 max-w-fit">
-          <NextLink className="flex justify-start items-center gap-1" href="/">
-            <BNFNLogo />
-            <p className="font-bold text-inherit">BNFN</p>
-          </NextLink>
-        </NavbarBrand>
-        <ul className="hidden lg:flex gap-4 justify-start ml-2">
-          {siteConfig.navItems.map((item) => {
-            const isExternal = item.href.startsWith("http");
-            return (
-              <NavbarItem key={item.href}>
-                <NextLink
-                  className={clsx(
-                    linkStyles({ color: "foreground" }),
-                    "data-[active=true]:text-primary data-[active=true]:font-medium",
-                  )}
-                  color="foreground"
-                  href={item.href}
-                  {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                >
-                  {item.label}
-                </NextLink>
-              </NavbarItem>
-            );
-          })}
-        </ul>
-      </NavbarContent>
+      <nav className={styles.bar} aria-label="Main navigation">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- A document navigation prevents the frozen transition from retaining the previous route. */}
+        <a aria-label="BNFN home" className={styles.brand} href="/" onClick={handleNavigate}>
+          <BNFNWordmark className={styles.wordmark} />
+        </a>
 
-      <NavbarContent
-        className="hidden sm:flex basis-1/5 sm:basis-full"
-        justify="end"
-      >
-        <ThemeSwitch />
-      </NavbarContent>
-
-      <NavbarContent className="sm:hidden basis-1 pl-4" justify="end">
-        <ThemeSwitch />
-        <NavbarMenuToggle />
-      </NavbarContent>
-
-      <NavbarMenu>
-        <div className="mx-4 mt-2 flex flex-col gap-2">
-          {siteConfig.navMenuItems.map((item, index) => (
-            <NavbarMenuItem key={`${item}-${index}`}>
-              <Link
-                color={
-                  index === 2
-                    ? "primary"
-                    : index === siteConfig.navMenuItems.length - 1
-                      ? "danger"
-                      : "foreground"
-                }
-                href={item.href}
-                size="lg"
-              >
-                {item.label}
-              </Link>
-            </NavbarMenuItem>
+        <ul className={styles.desktopLinks}>
+          {PORTFOLIO_LINKS.map((item) => (
+            <li key={item.href}>
+              <PortfolioLink item={item} className={styles.topLink} onNavigate={handleNavigate} />
+            </li>
           ))}
+          <li className={styles.playground}>
+            <button
+              ref={playgroundTrigger}
+              type="button"
+              className={styles.trigger}
+              aria-controls="portfolio-playground"
+              aria-expanded={isPlaygroundOpen}
+              onClick={() => toggleMenu("playground")}
+            >
+              Playground
+              <ChevronDown className={styles.chevron} size={15} aria-hidden="true" />
+            </button>
+            <ul id="portfolio-playground" className={styles.playgroundPanel} hidden={!isPlaygroundOpen}>
+              <PlaygroundLinks pathname={pathname} onNavigate={handleNavigate} />
+            </ul>
+          </li>
+        </ul>
+
+        <div className={styles.controls}>
+          <ThemeSwitch className={styles.theme} classNames={{ wrapper: styles.themeIcon }} />
+          <button
+            ref={mobileTrigger}
+            type="button"
+            className={`${styles.trigger} ${styles.mobileTrigger}`}
+            aria-controls="portfolio-mobile-menu"
+            aria-expanded={isMobileOpen}
+            onClick={() => toggleMenu("mobile")}
+          >
+            Menu
+            {isMobileOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
+          </button>
+          <div id="portfolio-mobile-menu" className={styles.mobilePanel} hidden={!isMobileOpen}>
+            <ul className={styles.mobileLinks}>
+              {PORTFOLIO_LINKS.map((item) => (
+                <li key={item.href}>
+                  <PortfolioLink item={item} className={styles.panelLink} onNavigate={handleNavigate} />
+                </li>
+              ))}
+            </ul>
+            <p id="portfolio-mobile-playground-label" className={styles.groupTitle}>Playground</p>
+            <ul aria-labelledby="portfolio-mobile-playground-label" className={styles.mobileLinks}>
+              <PlaygroundLinks pathname={pathname} onNavigate={handleNavigate} />
+            </ul>
+          </div>
         </div>
-      </NavbarMenu>
-    </NextUINavbar>
+      </nav>
+    </header>
   );
-};
+}

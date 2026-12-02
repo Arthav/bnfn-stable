@@ -1,5 +1,4 @@
 import { Navbar } from "@/components/navbar";
-import CustomCursor from "@/components/ui/CustomCursor";
 
 export default function SiteLayout({
     children,
@@ -8,7 +7,6 @@ export default function SiteLayout({
 }) {
     return (
         <div className="relative flex min-h-screen flex-col">
-            <CustomCursor />
             <Navbar />
             <main className="w-full flex-grow overflow-x-clip">
                 {children}

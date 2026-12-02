@@ -1,209 +1,126 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownRight } from "lucide-react";
+import styles from "./OpeningHero.module.css";
 
-const LAST_SOURCE_FRAME = 80;
-const SELECTED_FRAME_NUMBERS = [
-  1,
-  ...Array.from({ length: LAST_SOURCE_FRAME / 5 }, (_, index) => (index + 1) * 5),
-];
-const TOTAL_SCENES = 5;
+const portrait = "/images/opening/portrait.webp";
+const film = "/images/opening/portrait-turn.mp4";
 
-export default function HeroSequenceSection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [currentFrame, setCurrentFrame] = useState(0);
-  const [currentScene, setCurrentScene] = useState(0);
-
-  const scenes = useMemo(
-    () => [
-      {
-        eyebrow: "SCENE 02",
-        headline: [
-          "SOME WORK DOESN'T",
-          "NEED A PITCH.",
-          "IT JUST NEEDS",
-          "A LITTLE DARKNESS",
-          "AND YOUR ATTENTION.",
-        ],
-        sub: "Keep scrolling. Everything below is something I built when no one asked me to.",
-      },
-      {
-        eyebrow: "STILL HERE",
-        headline: [
-          "I DON'T BUILD",
-          "FOR THE FEED.",
-          "I BUILD FOR THE",
-          "PEOPLE WHO STAY",
-          "PAST THE FIRST",
-          "SCROLL.",
-        ],
-        sub: "You're one of them. Let's get into it.",
-      },
-      {
-        eyebrow: "OFF THE RECORD",
-        headline: [
-          "MOST OF WHAT I",
-          "MAKE NEVER GETS",
-          "POSTED.",
-          "YOU'RE ABOUT TO",
-          "SEE WHY THAT'S",
-          "CHANGING.",
-        ],
-        sub: "A short list of things that survived the doubt.",
-      },
-      {
-        eyebrow: "LATE NIGHTS, MOSTLY",
-        headline: [
-          "BUILT IN THE",
-          "HOURS NOBODY",
-          "WAS WATCHING.",
-          "SHIPPED ANYWAY.",
-        ],
-        sub: "Side projects, half-finished thoughts, and a few things that worked.",
-      },
-      {
-        eyebrow: "GO AHEAD",
-        headline: [
-          "SCROLL SLOWER.",
-          "THIS PART WAS",
-          "WORTH THE WORK.",
-        ],
-        sub: "Three years of building quietly, condensed into the next ninety seconds.",
-      },
-    ],
-    []
-  );
-
-  const frames = useMemo(
-    () =>
-      SELECTED_FRAME_NUMBERS.map((sourceFrame) => {
-        const frameNumber = String(sourceFrame).padStart(3, "0");
-
-        return {
-          sourceFrame,
-          src: `/images/hero/ezgif-frame-${frameNumber}.png`,
-        };
-      }),
-    []
-  );
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end end"],
-  });
-
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 24,
-    mass: 0.2,
-  });
-
-  const frameIndex = useTransform(smoothProgress, (value) =>
-    Math.min(frames.length - 1, Math.floor(value * (frames.length - 1)))
-  );
-
-  const sceneIndex = useTransform(smoothProgress, (value) =>
-    Math.min(TOTAL_SCENES - 1, Math.floor(value * TOTAL_SCENES))
-  );
-
-  useMotionValueEvent(frameIndex, "change", (latestFrame) => {
-    setCurrentFrame((previousFrame) =>
-      previousFrame === latestFrame ? previousFrame : latestFrame
-    );
-  });
-
-  useMotionValueEvent(sceneIndex, "change", (latestScene) => {
-    setCurrentScene((previousScene) =>
-      previousScene === latestScene ? previousScene : latestScene
-    );
-  });
+export default function OpeningHero() {
+  const stageRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [pausedByUser, setPausedByUser] = useState(false);
 
   useEffect(() => {
-    const preloadFrames = () => {
-      frames.forEach(({ src }) => {
-        const image = new window.Image();
-        image.src = src;
-      });
+    const stage = stageRef.current;
+    const video = videoRef.current;
+    if (!stage || !video || typeof IntersectionObserver === "undefined") return;
+
+    const motion = window.matchMedia("(min-width: 701px) and (prefers-reduced-motion: no-preference)");
+    let visible = false;
+
+    const showFilm = () => {
+      if (motion.matches) video.dataset.visible = "true";
+    };
+    const showStill = () => {
+      delete video.dataset.visible;
+    };
+    const syncPlayback = () => {
+      if (!motion.matches) {
+        video.pause();
+        showStill();
+        if (video.hasAttribute("src")) {
+          video.removeAttribute("src");
+          video.load();
+        }
+        return;
+      }
+
+      if (pausedByUser || !visible || document.hidden) {
+        video.pause();
+        return;
+      }
+
+      if (!video.hasAttribute("src")) video.src = film;
+      if (video.paused) {
+        void video.play().catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          showStill();
+        });
+      }
     };
 
-    const timeoutId = window.setTimeout(preloadFrames, 150);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.22;
+      syncPlayback();
+    }, { threshold: 0.22 });
+
+    video.addEventListener("playing", showFilm);
+    video.addEventListener("error", showStill);
+    motion.addEventListener("change", syncPlayback);
+    document.addEventListener("visibilitychange", syncPlayback);
+    observer.observe(stage);
 
     return () => {
-      window.clearTimeout(timeoutId);
+      observer.disconnect();
+      video.pause();
+      video.removeEventListener("playing", showFilm);
+      video.removeEventListener("error", showStill);
+      motion.removeEventListener("change", syncPlayback);
+      document.removeEventListener("visibilitychange", syncPlayback);
     };
-  }, [frames]);
-
-  const activeScene = scenes[currentScene];
-  const activeFrame = frames[currentFrame];
+  }, [pausedByUser]);
 
   return (
-    <section
-      ref={sectionRef}
-      id="hero-sequence"
-      className="relative h-[420vh] w-full bg-black"
-    >
-      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-black">
-        <div className="absolute inset-0">
-          <Image
-            src={activeFrame.src}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="pointer-events-none select-none object-cover"
-          />
-        </div>
-
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,rgba(0,0,0,0.28)_72%,rgba(0,0,0,0.8)_100%)]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/70" />
-
-        <div className="absolute left-0 top-0 flex w-full items-start justify-between px-5 py-5 text-[10px] uppercase tracking-[0.35em] text-white/70 md:px-8 md:py-8">
-          <span>Private Archive</span>
-          <span>
-            {String(activeFrame.sourceFrame).padStart(3, "0")} /{" "}
-            {String(LAST_SOURCE_FRAME).padStart(3, "0")}
-          </span>
-        </div>
-
-        <div className="absolute bottom-0 left-0 w-full px-5 pb-12 md:px-8 md:pb-14">
-          <div className="max-w-[min(48rem,calc(100vw-2.5rem))]">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeScene.eyebrow}
-                initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, y: -22, filter: "blur(12px)" }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <p className="mb-3 text-[10px] uppercase tracking-[0.4em] text-white/55">
-                  {activeScene.eyebrow}
-                </p>
-
-                <h2 className="max-w-3xl text-[clamp(2.75rem,7.5vmin,4.75rem)] font-black uppercase leading-[0.86] tracking-[-0.04em] text-white">
-                  {activeScene.headline.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
-                </h2>
-
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70 md:text-base">
-                  {activeScene.sub}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-          </div>
+    <section ref={stageRef} id="hero-sequence" className={styles.hero} aria-labelledby="opening-title">
+      <div className={styles.portrait} aria-hidden="true">
+        <Image src={portrait} width={1120} height={630} priority unoptimized alt="" />
+        <video
+          ref={videoRef}
+          className={styles.film}
+          data-opening-film
+          poster={portrait}
+          preload="none"
+          loop
+          muted
+          playsInline
+        />
+      </div>
+      <div className={styles.contents}>
+        <h1 className={styles.title} id="opening-title">
+          <span>Christian</span>{" "}
+          <span>Bonafena</span>
+        </h1>
+        <p className={styles.description}>
+          Full-stack engineer building ERP systems, internal tools, and web apps.
+        </p>
+        <div className={styles.actions}>
+          <a href="#showcase" className={styles.primary}>
+            View Work <ArrowDownRight size={19} aria-hidden="true" />
+          </a>
+          <a href="#contact" className={styles.secondary}>Contact</a>
         </div>
       </div>
+      <button
+        type="button"
+        className={styles.filmControl}
+        aria-label={pausedByUser ? "Resume portrait motion" : "Pause portrait motion"}
+        data-paused={pausedByUser}
+        onClick={() => setPausedByUser((paused) => !paused)}
+      >
+        <svg aria-hidden="true" focusable="false" width="56" height="56" viewBox="0 0 56 56" fill="none">
+          <circle cx="28" cy="28" r="26.25" stroke="currentColor" opacity="0.68" />
+          <circle cx="28" cy="28" r="20.75" stroke="currentColor" opacity="0.28" />
+          <path d="M28 4.5v4m0 39v4M4.5 28h4m39 0h4" stroke="currentColor" opacity="0.65" />
+          {pausedByUser ? (
+            <path d="M23 18l15 10-15 10V18Z" fill="currentColor" />
+          ) : (
+            <path d="m20 20 4.5-2v18L20 38V20Zm11.5 0 4.5-2v18l-4.5 2V20Z" fill="currentColor" />
+          )}
+        </svg>
+      </button>
     </section>
   );
 }

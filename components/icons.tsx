@@ -44,6 +44,30 @@ export const BNFNLogo: React.FC<IconSvgProps> = ({
   </svg>
 );
 
+const wordmarkN = "M30 3h10.2l13.9 18.2V6l-3.5-3h10.9L58 6v23h-3.7L37.5 7.7V26l3.5 3H30l3.5-3V6L30 3Z";
+
+export function BNFNWordmark({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="currentColor"
+      focusable="false"
+      height="32"
+      viewBox="0 0 123 32"
+      width="123"
+    >
+      <path
+        fillRule="evenodd"
+        d="M1 3h13.8C22.3 3 26 5.6 26 9.5c0 2.9-1.9 5-5.6 6C25.2 16.1 28 18.6 28 22.2c0 4.7-4.2 6.8-12.8 6.8H1l3.7-3.1V6.1L1 3Zm9.2 2.8v8.6H14c4.5 0 6.6-1.5 6.6-4.3s-2.1-4.3-6.5-4.3h-3.9Zm0 11.4v9h4.2c5 0 7.8-1.3 7.8-4.3s-2.4-4.7-7.6-4.7h-4.4Z"
+      />
+      <path d={wordmarkN} />
+      <path d="M63.5 3H88l-1.8 7.8-2.8-4.7h-11v8h7.3l4.1-2.8v8.9l-4.1-2.9h-7.3v8.6l4 3.1H63.5l3.3-3.1V6.1L63.5 3Z" />
+      <path d={wordmarkN} transform="translate(60)" />
+    </svg>
+  );
+}
+
 export const DiscordIcon: React.FC<IconSvgProps> = ({
   size = 24,
   width,
