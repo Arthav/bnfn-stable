@@ -3,7 +3,9 @@ import styles from "./SmallWorksGallery.module.css";
 
 const BAY_LENGTH = 840;
 const FIRST_EXHIBIT_DEPTH = 440;
+const ENTRY_EXTENSION = BAY_LENGTH / 2;
 const FIRST_NEW_ROOM = 4;
+const BAYS_BEHIND_CAMERA = 4;
 const STANDARD_EDGE = { center: 0, halfWidth: 570 };
 
 type HallEdge = typeof STANDARD_EDGE;
@@ -49,7 +51,7 @@ function cameraPose(index: number) {
     return roomAt(index) ?? { cameraX: 0, look: index % 2 === 0 ? 1 : -1 };
 }
 
-export function positionHall(camera: HTMLDivElement, panels: HTMLElement[], stop: number, previous: number) {
+export function positionHall(camera: HTMLDivElement, bays: HTMLElement[], panels: HTMLElement[], stop: number, previous: number) {
     const lower = Math.floor(stop);
     const from = cameraPose(lower);
     const to = cameraPose(Math.ceil(stop));
@@ -59,12 +61,26 @@ export function positionHall(camera: HTMLDivElement, panels: HTMLElement[], stop
 
     camera.style.transform = `rotateY(calc(${look} * var(--turn))) translate3d(${-cameraX}px, 0, ${stop * BAY_LENGTH}px)`;
 
-    panels.forEach((panel, index) => {
-        // The exhibit and artwork fades are constant outside this interval.
-        const relative = Math.max(-1, Math.min(0.5, index - stop));
-        const prior = Math.max(-1, Math.min(0.5, index - previous));
-        if (relative !== prior) panel.style.setProperty("--relative-stop", String(relative));
-    });
+    // Fade each departing exhibit and its artwork as one surface.
+    const firstChangedPanel = Math.max(0, Math.floor(Math.min(stop, previous)));
+    const lastChangedPanel = Math.min(panels.length - 1, Math.floor(Math.max(stop, previous)));
+    for (let index = firstChangedPanel; index <= lastChangedPanel; index++) {
+        const panel = panels[index];
+        const freestanding = panel.dataset.display === "pier" || panel.dataset.display === "island";
+        const fadeEnd = freestanding ? 0.54 : 0.94;
+        const fadeLength = freestanding ? 0.15 : 0.17;
+        const opacity = Math.max(0, Math.min(1, (index + fadeEnd - stop) / fadeLength));
+        const value = opacity === 1 ? "" : String(opacity);
+        if (panel.style.opacity !== value) panel.style.opacity = value;
+    }
+
+    // The array starts with the entry bay. Four bays of clearance puts the
+    // whole bay behind the viewer even at the largest perspective and turn.
+    const hiddenBays = Math.max(0, lower + 2 - BAYS_BEHIND_CAMERA);
+    const previouslyHiddenBays = Math.max(0, Math.floor(previous) + 2 - BAYS_BEHIND_CAMERA);
+    for (let index = Math.min(hiddenBays, previouslyHiddenBays); index < Math.max(hiddenBays, previouslyHiddenBays); index++) {
+        bays[index].toggleAttribute("data-behind-camera", index < hiddenBays);
+    }
 }
 
 function Architecture() {
@@ -91,7 +107,7 @@ function roomWallStyle(near: number, far: number, leftSide: boolean): CSSPropert
     const turn = Math.atan2(BAY_LENGTH, far - near) * 180 / Math.PI;
     // Keep the inline styles stable across the server and browser's math implementations.
     return {
-        "--wall-span": `${(Math.hypot(BAY_LENGTH, far - near) + 2).toFixed(3)}px`,
+        "--wall-span": `${Math.hypot(BAY_LENGTH, far - near).toFixed(3)}px`,
         "--wall-x": `${(near + far) / 2}px`,
         "--wall-turn": `${(leftSide ? turn : turn - 180).toFixed(3)}deg`,
     } as CSSProperties;
@@ -119,11 +135,12 @@ function RoomDeck({ room, first, last }: { room: HallRoom["room"] | "gallery"; f
     // One deck per room keeps the materials continuous as the walls bow out and back in.
     const left = Math.min(...edges.map(({ center, halfWidth }) => center - halfWidth)) - 20;
     const right = Math.max(...edges.map(({ center, halfWidth }) => center + halfWidth)) + 20;
+    const entryExtension = room === "gallery" ? ENTRY_EXTENSION : 0;
     const surface = {
-        "--bay-z": `${-FIRST_EXHIBIT_DEPTH - ((first + last) / 2) * BAY_LENGTH}px`,
+        "--bay-z": `${-FIRST_EXHIBIT_DEPTH - ((first + last) / 2) * BAY_LENGTH + entryExtension / 2}px`,
         "--room-left": `${left}px`,
         "--room-width": `${right - left}px`,
-        "--room-depth": `${(last - first + 1) * BAY_LENGTH}px`,
+        "--room-depth": `${(last - first + 1) * BAY_LENGTH + entryExtension}px`,
     } as CSSProperties;
 
     return (
@@ -149,7 +166,14 @@ export default memo(function SmallWorksHall({
     return (
         <div data-gallery-stage className={styles.hall} aria-hidden="true">
             <div data-gallery-camera ref={cameraRef} className={styles.camera}>
-                <div className={styles.bay} style={{ "--bay-z": `${BAY_LENGTH - FIRST_EXHIBIT_DEPTH}px` } as CSSProperties}>
+                <div
+                    data-gallery-bay
+                    className={styles.bay}
+                    style={{
+                        "--bay-z": `${BAY_LENGTH - FIRST_EXHIBIT_DEPTH + ENTRY_EXTENSION / 2}px`,
+                        "--entry-extension": `${ENTRY_EXTENSION}px`,
+                    } as CSSProperties}
+                >
                     <Architecture />
                 </div>
                 {ROOM_DECKS.filter(({ first }) => first < exhibits.length).map(({ room, first, last }) => (
@@ -163,12 +187,12 @@ export default memo(function SmallWorksHall({
                         <div
                             key={id}
                             className={styles.bay}
+                            data-gallery-bay
                             data-current={index === activeIndex}
                             data-side={index % 2 === 0 ? "right" : "left"}
                             data-room={room?.room}
                             style={{
                                 "--bay-z": `${-FIRST_EXHIBIT_DEPTH - index * BAY_LENGTH}px`,
-                                "--exhibit-stop": index,
                             } as CSSProperties}
                         >
                             {room ? <RoomArchitecture entrance={entrance} room={room} /> : <Architecture />}

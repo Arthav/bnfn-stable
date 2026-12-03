@@ -39,7 +39,7 @@
 }
 
 .track {
-    --walk-distance: calc(var(--gallery-stops) * clamp(190px, 36svh, 280px));
+    --walk-distance: calc(var(--gallery-stops) * clamp(220px, 48svh, 420px));
 }
 
 .track[data-walk="true"] {
@@ -99,6 +99,10 @@
     transform: translateZ(var(--bay-z));
 }
 
+.track[data-walk="true"] .bay[data-behind-camera] {
+    display: none;
+}
+
 .wall,
 .floor,
 .ceiling,
@@ -109,14 +113,30 @@
 }
 
 .wall {
-    top: -270px;
-    left: -421px;
-    width: 842px;
-    height: 563px;
-    background:
+    --wall-surface:
         linear-gradient(0deg, #695044 0 18px, #cb9d66 19px 22px, transparent 23px),
         linear-gradient(180deg, #fff5db24, #74554148 65%, #60433888),
         url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
+    top: -270px;
+    left: calc(-420px - var(--entry-extension, 0px) / 2);
+    width: calc(840px + var(--entry-extension, 0px));
+    height: 563px;
+    background: var(--wall-surface);
+}
+
+.wallLeft,
+.wallRight {
+    transform-style: preserve-3d;
+}
+
+.wallLeft::after,
+.wallRight::after {
+    position: absolute;
+    inset: 0;
+    background: var(--wall-surface);
+    /* Cover the gaps Chromium can leave when drawing adjacent wall planes. */
+    transform: translateZ(-1px);
+    content: "";
 }
 
 .wallLeft {
@@ -408,7 +428,6 @@
 .exhibit {
     --exhibit-x: 335px;
     --exhibit-turn: -56deg;
-    --relative-stop: var(--exhibit-stop);
     top: -270px;
     left: -367px;
     width: 734px;
@@ -419,7 +438,6 @@
         radial-gradient(ellipse at 53% 35%, #fae1b636, #523d3b6b 88%),
         url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
     backface-visibility: hidden;
-    opacity: clamp(0, calc((var(--relative-stop) + 0.94) / 0.17), 1);
     transform: translateX(var(--exhibit-x)) rotateY(var(--exhibit-turn));
 }
 
@@ -435,7 +453,6 @@
         linear-gradient(90deg, #8f6950 0 2%, #e5bd841f 3% 97%, #8f6950 98%),
         linear-gradient(180deg, #efc89023, #5e453e69),
         url("/images/small-works/fantasy/sandstone.webp") center / 100% 100%;
-    opacity: clamp(0, calc((var(--relative-stop) + 0.54) / 0.15), 1);
 }
 
 .bay[data-room="vault"] .exhibit[data-display="pier"] {
@@ -458,10 +475,6 @@
     background: none;
 }
 
-.exhibit[data-display="island"] {
-    opacity: clamp(0, calc((var(--relative-stop) + 0.54) / 0.15), 1);
-}
-
 .exhibit[data-display="island"]::before {
     position: absolute;
     inset: 446px calc(50% - 80px) 0;
@@ -474,7 +487,6 @@
 }
 
 .frame {
-    --stop-distance: max(var(--relative-stop), calc(-1 * var(--relative-stop)));
     top: 62px;
     left: calc(50% - 330px);
     width: 660px;
@@ -483,7 +495,6 @@
     border: 3px solid #a6774f;
     background: #edd4a2;
     box-shadow: inset 0 0 0 2px #fff0ca, 0 3px 0 #684a3d, 0 12px 24px #3125239c;
-    opacity: clamp(0, calc((0.49 - var(--stop-distance)) / 0.19), 1);
 }
 
 .artwork {
@@ -680,7 +691,6 @@
         height: auto;
         aspect-ratio: 660 / 396;
         transform: none;
-        opacity: 1;
     }
 
     .exhibit[data-display="pier"] .frame {

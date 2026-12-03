@@ -25,6 +25,7 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
         if (!track || !sticky || !camera) return;
 
         const motion = window.matchMedia(WALK_MOTION);
+        const bays = Array.from(camera.querySelectorAll<HTMLElement>("[data-gallery-bay]"));
         const panels = Array.from(camera.querySelectorAll<HTMLElement>("[data-gallery-panel]"));
         let frame = 0;
         let trackStart = 0;
@@ -35,7 +36,7 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
 
         const updatePosition = (position: number) => {
             if (position !== lastPosition) {
-                positionHall(camera, panels, position, lastPosition);
+                positionHall(camera, bays, panels, position, lastPosition);
                 lastPosition = position;
             }
 
