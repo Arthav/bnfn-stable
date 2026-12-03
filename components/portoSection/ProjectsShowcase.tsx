@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import SmallWorksNavigation, { type SmallWorksProject } from "./SmallWorksNavigation";
-import { WALK_END_HOLD, WALKTHROUGH_MEDIA } from "./smallWorksLayout";
+import { FULL_DETAIL_MEDIA, WALK_END_HOLD, WALKTHROUGH_MEDIA } from "./smallWorksLayout";
 import styles from "./SmallWorksGallery.module.css";
 
 type WalkthroughComponent = typeof import("./SmallWorksWalkthrough").default;
+type GalleryPreference = "compact" | "lightweight" | "full";
 type DataSavingConnection = EventTarget & { saveData?: boolean };
 
 const projects: readonly SmallWorksProject[] = [
@@ -78,40 +79,52 @@ export default function ProjectsShowcase() {
     const sectionRef = useRef<HTMLElement>(null);
     const walkthroughStop = useRef(0);
     const restoreCompactScroll = useRef(false);
-    const [eligible, setEligible] = useState<boolean>();
+    const [preference, setPreference] = useState<GalleryPreference>();
+    const [walkthroughFailed, setWalkthroughFailed] = useState(false);
     const [Walkthrough, setWalkthrough] = useState<WalkthroughComponent>();
     const [activeIndex, setActiveIndex] = useState(0);
     const [hasBrowsed, setHasBrowsed] = useState(false);
     const rememberWalkthroughStop = useCallback((index: number) => {
         walkthroughStop.current = index;
     }, []);
+    const prepareCompactFallback = useCallback(() => {
+        const section = sectionRef.current;
+        if (!section || section.dataset.galleryMode === "compact") return;
 
-    useEffect(() => {
-        const media = window.matchMedia(WALKTHROUGH_MEDIA);
-        const connection = (navigator as Navigator & { connection?: DataSavingConnection }).connection;
-        const updateEligibility = () => {
-            const canWalk = media.matches && !connection?.saveData;
-            const section = sectionRef.current;
-            if (!canWalk && section?.dataset.galleryMode === "walkthrough") {
-                const { top, bottom } = section.getBoundingClientRect();
-                restoreCompactScroll.current = top < 0 && bottom >= window.innerHeight;
-                setActiveIndex(walkthroughStop.current);
-            }
-            setEligible(canWalk);
-        };
-
-        updateEligibility();
-        media.addEventListener("change", updateEligibility);
-        connection?.addEventListener("change", updateEligibility);
-
-        return () => {
-            media.removeEventListener("change", updateEligibility);
-            connection?.removeEventListener("change", updateEligibility);
-        };
+        const { top, bottom } = section.getBoundingClientRect();
+        restoreCompactScroll.current = top < 0 && bottom >= window.innerHeight;
+        if (section.dataset.galleryMode === "walkthrough") setActiveIndex(walkthroughStop.current);
     }, []);
 
-    // Keep the compact gallery in place if someone starts browsing it before the hall loads.
-    const useCompact = eligible === false || hasBrowsed;
+    useEffect(() => {
+        const motion = window.matchMedia(WALKTHROUGH_MEDIA);
+        const fullDetail = window.matchMedia(FULL_DETAIL_MEDIA);
+        const connection = (navigator as Navigator & { connection?: DataSavingConnection }).connection;
+        const updatePreference = () => {
+            if (!motion.matches) {
+                prepareCompactFallback();
+                setPreference("compact");
+                return;
+            }
+
+            setPreference(fullDetail.matches && !connection?.saveData ? "full" : "lightweight");
+        };
+
+        updatePreference();
+        motion.addEventListener("change", updatePreference);
+        fullDetail.addEventListener("change", updatePreference);
+        connection?.addEventListener("change", updatePreference);
+
+        return () => {
+            motion.removeEventListener("change", updatePreference);
+            fullDetail.removeEventListener("change", updatePreference);
+            connection?.removeEventListener("change", updatePreference);
+        };
+    }, [prepareCompactFallback]);
+
+    const useCompact = preference === "compact" || walkthroughFailed;
+    const detail = useCompact ? undefined : preference;
+    const canWalk = detail === "lightweight" || detail === "full";
 
     useLayoutEffect(() => {
         if (!useCompact || !restoreCompactScroll.current) return;
@@ -121,7 +134,7 @@ export default function ProjectsShowcase() {
 
     useEffect(() => {
         const section = sectionRef.current;
-        if (!eligible || useCompact || Walkthrough || !section) return;
+        if (!canWalk || Walkthrough || !section) return;
 
         let cancelled = false;
         const load = () => {
@@ -131,7 +144,9 @@ export default function ProjectsShowcase() {
                     if (!cancelled) setWalkthrough(() => View);
                 },
                 () => {
-                    if (!cancelled) setEligible(false);
+                    if (cancelled) return;
+                    prepareCompactFallback();
+                    setWalkthroughFailed(true);
                 },
             );
         };
@@ -149,7 +164,7 @@ export default function ProjectsShowcase() {
             cancelled = true;
             observer?.disconnect();
         };
-    }, [eligible, useCompact, Walkthrough]);
+    }, [canWalk, Walkthrough, prepareCompactFallback]);
 
     function stepToProject(direction: -1 | 1) {
         setActiveIndex((index) => Math.max(0, Math.min(projects.length - 1, index + direction)));
@@ -161,8 +176,21 @@ export default function ProjectsShowcase() {
     const currentProject = projects[activeIndex];
 
     return (
-        <section ref={sectionRef} id="showcase" className={styles.section} aria-labelledby="small-works-title" data-gallery-mode={mode}>
-            {WalkthroughView ? <WalkthroughView projects={projects} onStopChange={rememberWalkthroughStop} /> : (
+        <section
+            ref={sectionRef}
+            id="showcase"
+            className={styles.section}
+            aria-labelledby="small-works-title"
+            data-gallery-mode={mode}
+            data-gallery-detail={detail}
+        >
+            {WalkthroughView ? (
+                <WalkthroughView
+                    projects={projects}
+                    onStopChange={rememberWalkthroughStop}
+                    lightweight={detail === "lightweight"}
+                />
+            ) : (
                 <div className={styles.track} data-walk="false" style={trackStyle}>
                     <div className={styles.compact}>
                         <div className={styles.compactContent}>
@@ -179,12 +207,14 @@ export default function ProjectsShowcase() {
                                 decoding="async"
                                 loading={hasBrowsed ? "eager" : "lazy"}
                             />
-                            <SmallWorksNavigation
-                                projects={projects}
-                                activeIndex={activeIndex}
-                                onStep={stepToProject}
-                                announcement={hasBrowsed ? currentProject.title : ""}
-                            />
+                            {useCompact && (
+                                <SmallWorksNavigation
+                                    projects={projects}
+                                    activeIndex={activeIndex}
+                                    onStep={stepToProject}
+                                    announcement={hasBrowsed ? currentProject.title : ""}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>

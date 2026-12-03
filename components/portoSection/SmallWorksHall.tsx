@@ -6,6 +6,10 @@ const FIRST_EXHIBIT_DEPTH = 440;
 const ENTRY_EXTENSION = BAY_LENGTH / 2;
 const FIRST_NEW_ROOM = 4;
 const BAYS_BEHIND_CAMERA = 4;
+const MOBILE_BAYS_BEHIND = 2;
+const MOBILE_BAYS_AHEAD = 3;
+// A small overlap closes antialiasing seams between adjacent mobile deck planes.
+const MOBILE_DECK_OVERLAP = 2;
 const STANDARD_EDGE = { center: 0, halfWidth: 570 };
 
 type HallEdge = typeof STANDARD_EDGE;
@@ -127,75 +131,92 @@ function RoomArchitecture({ entrance, room }: { entrance: HallEdge; room: HallRo
     );
 }
 
-function RoomDeck({ room, first, last }: { room: HallRoom["room"] | "gallery"; first: number; last: number }) {
+function deckStyle(room: HallRoom["room"] | "gallery", first: number, last: number, overlap = 0): CSSProperties {
     const entrance = roomAt(first - 1)?.exit ?? STANDARD_EDGE;
     const edges = room === "gallery"
         ? [STANDARD_EDGE]
         : [entrance, ...ROOMS.slice(first - FIRST_NEW_ROOM, last - FIRST_NEW_ROOM + 1).map((bay) => bay.exit)];
-    // One deck per room keeps the materials continuous as the walls bow out and back in.
     const left = Math.min(...edges.map(({ center, halfWidth }) => center - halfWidth)) - 20;
     const right = Math.max(...edges.map(({ center, halfWidth }) => center + halfWidth)) + 20;
-    const entryExtension = room === "gallery" ? ENTRY_EXTENSION : 0;
-    const surface = {
+    const entryExtension = first === -1 ? ENTRY_EXTENSION : 0;
+    return {
         "--bay-z": `${-FIRST_EXHIBIT_DEPTH - ((first + last) / 2) * BAY_LENGTH + entryExtension / 2}px`,
         "--room-left": `${left}px`,
         "--room-width": `${right - left}px`,
-        "--room-depth": `${(last - first + 1) * BAY_LENGTH + entryExtension}px`,
+        "--room-depth": `${(last - first + 1) * BAY_LENGTH + entryExtension + overlap}px`,
     } as CSSProperties;
+}
 
+function DeckSurfaces() {
     return (
-        <div data-room={room} className={styles.bay} style={surface}>
+        <>
             <div className={`${styles.floor} ${styles.roomFloor}`} />
             <div className={`${styles.ceiling} ${styles.roomCeiling}`} />
-        </div>
+        </>
     );
 }
 
 export default memo(function SmallWorksHall({
     exhibits,
     cameraRef,
+    lightweight,
+    activeIndex,
 }: {
     exhibits: readonly { id: string; artwork: ReactNode }[];
     cameraRef: RefObject<HTMLDivElement>;
+    lightweight: boolean;
+    activeIndex: number;
 }) {
     const finalRoom = roomAt(exhibits.length - 1);
     const hasEndDisplay = finalRoom?.display === "end";
+    const firstVisibleBay = activeIndex - MOBILE_BAYS_BEHIND;
+    const lastVisibleBay = activeIndex + MOBILE_BAYS_AHEAD;
 
     return (
         <div data-gallery-stage className={styles.hall} aria-hidden="true">
             <div data-gallery-camera ref={cameraRef} className={styles.camera}>
                 <div
                     data-gallery-bay
+                    data-outside-view={(lightweight && firstVisibleBay > -1) || undefined}
+                    data-room={lightweight ? "gallery" : undefined}
                     className={styles.bay}
                     style={{
                         "--bay-z": `${BAY_LENGTH - FIRST_EXHIBIT_DEPTH + ENTRY_EXTENSION / 2}px`,
                         "--entry-extension": `${ENTRY_EXTENSION}px`,
+                        ...(lightweight ? deckStyle("gallery", -1, -1, MOBILE_DECK_OVERLAP) : undefined),
                     } as CSSProperties}
                 >
                     <Architecture />
+                    {lightweight && <DeckSurfaces />}
                 </div>
-                {ROOM_DECKS.filter(({ first }) => first < exhibits.length).map(({ room, first, last }) => (
-                    <RoomDeck key={room} room={room} first={first} last={Math.min(last, exhibits.length - 1)} />
+                {!lightweight && ROOM_DECKS.filter(({ first }) => first < exhibits.length).map(({ room, first, last }) => (
+                    <div key={room} data-room={room} className={styles.bay} style={deckStyle(room, first, Math.min(last, exhibits.length - 1))}>
+                        <DeckSurfaces />
+                    </div>
                 ))}
                 {exhibits.map(({ id, artwork }, index) => {
                     const room = roomAt(index);
                     const entrance = roomAt(index - 1)?.exit ?? STANDARD_EDGE;
+                    const outsideView = lightweight && (index < firstVisibleBay || index > lastVisibleBay);
 
                     return (
                         <div
                             key={id}
                             className={styles.bay}
                             data-gallery-bay
+                            data-outside-view={outsideView || undefined}
                             data-current={index === 0}
                             data-side={index % 2 === 0 ? "right" : "left"}
-                            data-room={room?.room}
+                            data-room={room?.room ?? (lightweight ? "gallery" : undefined)}
                             style={{
                                 "--bay-z": `${-FIRST_EXHIBIT_DEPTH - index * BAY_LENGTH}px`,
+                                ...(lightweight ? deckStyle(room?.room ?? "gallery", index, index, MOBILE_DECK_OVERLAP) : undefined),
                             } as CSSProperties}
                         >
                             {room ? <RoomArchitecture entrance={entrance} room={room} /> : <Architecture />}
+                            {lightweight && <DeckSurfaces />}
                             {(index === 1 || index === 3) && <Threshold edge={STANDARD_EDGE} gallery />}
-                            {PLANTERS[index]?.map(({ x, z, size }) => (
+                            {!lightweight && PLANTERS[index]?.map(({ x, z, size }) => (
                                 <div
                                     key={x}
                                     className={styles.planter}

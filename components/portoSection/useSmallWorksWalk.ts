@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { positionHall } from "./SmallWorksHall";
-import { WALK_END_HOLD } from "./smallWorksLayout";
+import { WALK_END_HOLD, WALKTHROUGH_MEDIA } from "./smallWorksLayout";
 
-const WALK_MOTION = "(prefers-reduced-motion: no-preference)";
 const STOP_ALIGNMENT_PX = 0.75;
 const NAVIGATION_TIMEOUT_MS = 800;
 
@@ -24,7 +23,7 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
         const camera = cameraRef.current;
         if (!track || !sticky || !camera) return;
 
-        const motion = window.matchMedia(WALK_MOTION);
+        const motion = window.matchMedia(WALKTHROUGH_MEDIA);
         const bays = Array.from(camera.querySelectorAll<HTMLElement>("[data-gallery-bay]"));
         const panels = Array.from(camera.querySelectorAll<HTMLElement>("[data-gallery-panel]"));
         let frame = 0;

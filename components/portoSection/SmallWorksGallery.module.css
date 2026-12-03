@@ -2,9 +2,40 @@
     --gallery-ink: #fff4e8;
     --gallery-accent: #eebf8e;
     --gallery-gutter: clamp(1rem, 4vw, 4rem);
+    --gallery-height: 100vh;
+    --gallery-step: clamp(170px, 34vh, 275px);
     width: 100%;
     background: #100c14;
     scroll-margin-block-start: 4rem;
+}
+
+.section[data-gallery-detail="full"] {
+    --gallery-step: clamp(220px, 48vh, 420px);
+}
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    .section:not([data-gallery-detail]) {
+        --gallery-step: clamp(220px, 48vh, 420px);
+    }
+}
+
+@supports (height: 100svh) {
+    .section {
+        --gallery-height: 100svh;
+        --gallery-step: clamp(170px, 34svh, 275px);
+    }
+
+    .section[data-gallery-detail="full"] {
+        --gallery-height: 100dvh;
+        --gallery-step: clamp(220px, 48svh, 420px);
+    }
+
+    @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+        .section:not([data-gallery-detail]) {
+            --gallery-height: 100dvh;
+            --gallery-step: clamp(220px, 48svh, 420px);
+        }
+    }
 }
 
 .section[data-gallery-mode="walkthrough"] {
@@ -72,7 +103,7 @@
 }
 
 .track {
-    --walk-distance: calc(var(--gallery-stops) * clamp(220px, 48svh, 420px));
+    --walk-distance: calc(var(--gallery-stops) * var(--gallery-step));
 }
 
 .track[data-walk="true"] {
@@ -80,7 +111,7 @@
     --walk-position: sticky;
 }
 
-@media (scripting: enabled) and (min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     /* Reserve the walkthrough's height while it loads or the browser restores scroll. */
     .section[data-gallery-mode="pending"] {
         scroll-margin-block-start: 0;
@@ -96,8 +127,13 @@
         position: sticky;
         top: 0;
         display: grid;
-        min-height: 100dvh;
+        box-sizing: border-box;
+        height: var(--gallery-height);
         align-content: center;
+    }
+
+    .section[data-gallery-mode="pending"] .compactContent {
+        width: min(100%, 32rem, max(9rem, calc((var(--gallery-height) - 6rem) * 1.667)));
     }
 }
 
@@ -112,8 +148,7 @@
     top: 0;
     isolation: isolate;
     min-width: 0;
-    height: 100vh;
-    height: 100dvh;
+    height: var(--gallery-height);
     background: #100c14;
     color: var(--gallery-ink);
 }
@@ -145,7 +180,8 @@
     transform: translateZ(var(--bay-z));
 }
 
-.track[data-walk="true"] .bay[data-behind-camera] {
+.track[data-walk="true"] .bay[data-behind-camera],
+.section[data-gallery-detail="lightweight"] .track[data-walk="true"] .bay[data-outside-view] {
     display: none;
 }
 
@@ -566,6 +602,88 @@
         radial-gradient(ellipse at 50% 42%, transparent 45%, #21152175 100%);
 }
 
+.section[data-gallery-detail="lightweight"] .hall {
+    --wall-light: #ad8c69;
+    --wall-dark: #705749;
+    --wall-trim: #c39966;
+    --floor-light: #a78758;
+    --floor-dark: #695344;
+    --ceiling-light: #ad8e6d;
+    --ceiling-dark: #654e42;
+    background: #4c4847;
+    perspective: clamp(280px, 74vw, 1160px);
+    perspective: clamp(280px, min(74vw, 105svh), 1160px);
+}
+
+.section[data-gallery-detail="lightweight"] .bay[data-room="lightwell"] {
+    --wall-light: #c9ac83;
+    --wall-dark: #9a775f;
+    --wall-trim: #e0bb80;
+    --floor-light: #bc9b67;
+    --floor-dark: #8e6e53;
+    --ceiling-light: #b8d3cd;
+    --ceiling-dark: #8a6e54;
+}
+
+.section[data-gallery-detail="lightweight"] .bay[data-room="vault"] {
+    --wall-light: #688287;
+    --wall-dark: #334951;
+    --wall-trim: #b2966c;
+    --floor-light: #576d70;
+    --floor-dark: #33434d;
+    --ceiling-light: #618086;
+    --ceiling-dark: #2a3a47;
+}
+
+/* The same 3D surfaces use small, static paint operations on the lightweight hall. */
+.section[data-gallery-detail="lightweight"] .wall {
+    --wall-surface: linear-gradient(0deg, var(--wall-dark) 0 18px, var(--wall-trim) 18px 22px, var(--wall-dark) 22px, var(--wall-light) 100%);
+    background: var(--wall-surface);
+}
+
+.section[data-gallery-detail="lightweight"] .floor {
+    background:
+        repeating-linear-gradient(0deg, transparent 0 116px, #29212938 117px 119px),
+        linear-gradient(90deg, var(--floor-dark), var(--floor-light) 34% 66%, var(--floor-dark));
+}
+
+.section[data-gallery-detail="lightweight"] .ceiling {
+    background: linear-gradient(90deg, var(--ceiling-dark) 19%, var(--ceiling-light) 24% 76%, var(--ceiling-dark) 81%);
+}
+
+.section[data-gallery-detail="lightweight"] .bay :is(.wall, .ceiling)::before,
+.section[data-gallery-detail="lightweight"] :is(.ceiling, .portal)::after {
+    content: none;
+}
+
+.section[data-gallery-detail="lightweight"] :is(.exhibit:not([data-display]), .exhibit[data-display="pier"]) {
+    background: linear-gradient(180deg, var(--wall-light), var(--wall-dark));
+}
+
+.section[data-gallery-detail="lightweight"] .exhibit[data-display="island"]::before {
+    background: linear-gradient(90deg, var(--wall-dark), var(--wall-light) 43%, var(--wall-dark));
+}
+
+.section[data-gallery-detail="lightweight"] .closingWall {
+    background: linear-gradient(180deg, #617a7f, #334951);
+}
+
+.section[data-gallery-detail="lightweight"] .closingWall::before {
+    border-color: #9a8568;
+    background: #53676c;
+}
+
+.section[data-gallery-detail="lightweight"] .portal::before,
+.section[data-gallery-detail="lightweight"] .closingWall::before,
+.section[data-gallery-detail="lightweight"] .exhibit[data-display="island"]::before,
+.section[data-gallery-detail="lightweight"] .frame {
+    box-shadow: none;
+}
+
+.section[data-gallery-detail="lightweight"] .hallShade {
+    background: linear-gradient(180deg, #15101bc7, transparent 32%);
+}
+
 .placard {
     position: absolute;
     z-index: 2;
@@ -577,6 +695,11 @@
     padding: clamp(1.45rem, 5svh, 3.5rem) var(--gallery-gutter) max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
     background: linear-gradient(0deg, #100b14e8, #100b14b8 45%, transparent);
     pointer-events: none;
+}
+
+.section[data-gallery-detail="lightweight"] :is(.heading, .placard) {
+    padding-inline: max(var(--gallery-gutter), calc(env(safe-area-inset-left, 0px) + 0.5rem))
+        max(var(--gallery-gutter), calc(env(safe-area-inset-right, 0px) + 0.5rem));
 }
 
 .compact .placard {
