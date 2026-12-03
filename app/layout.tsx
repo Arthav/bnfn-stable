@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   applicationName: siteConfig.name,
   description: siteConfig.description,
   icons: {
-    icon: "/star.ico",
+    icon: "/favicon.ico?v=pixel-bnfn",
   },
 };
 
