@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { positionHall } from "./SmallWorksHall";
+import { WALK_END_HOLD } from "./smallWorksLayout";
 
 const WALK_MOTION = "(prefers-reduced-motion: no-preference)";
-const END_HOLD = 0.52;
 const STOP_ALIGNMENT_PX = 0.75;
 const NAVIGATION_TIMEOUT_MS = 800;
 
 type Direction = -1 | 1;
 
-export default function useSmallWorksWalk(projectCount: number, beforeStopChange: () => void) {
+export default function useSmallWorksWalk(projectCount: number, beforeStopChange: (index: number) => void) {
     const trackRef = useRef<HTMLDivElement>(null);
     const stickyRef = useRef<HTMLDivElement>(null);
     const cameraRef = useRef<HTMLDivElement>(null);
@@ -16,7 +16,7 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
     const navigate = useRef<((direction: Direction) => number) | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const finalStop = projectCount - 1;
-    const trackStops = finalStop + END_HOLD;
+    const trackStops = finalStop + WALK_END_HOLD;
 
     useEffect(() => {
         const track = trackRef.current;
@@ -42,7 +42,7 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
 
             const index = Math.round(position);
             if (index !== currentStop.current) {
-                beforeStopChange();
+                beforeStopChange(index);
                 // The entry bay is first. Keep the reduced-motion artwork in sync
                 // without reconciling the 3D architecture on every stop change.
                 bays[currentStop.current + 1].dataset.current = "false";

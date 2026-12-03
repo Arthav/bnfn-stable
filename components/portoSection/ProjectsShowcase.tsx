@@ -1,21 +1,14 @@
 "use client";
 
-import Image from "next/image";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from "lucide-react";
-import SmallWorksHall from "./SmallWorksHall";
-import useSmallWorksWalk from "./useSmallWorksWalk";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import SmallWorksNavigation, { type SmallWorksProject } from "./SmallWorksNavigation";
+import { WALK_END_HOLD, WALKTHROUGH_MEDIA } from "./smallWorksLayout";
 import styles from "./SmallWorksGallery.module.css";
 
-interface Project {
-    id: string;
-    title: string;
-    description: string;
-    liveUrl?: string;
-    githubUrl?: string;
-}
+type WalkthroughComponent = typeof import("./SmallWorksWalkthrough").default;
+type DataSavingConnection = EventTarget & { saveData?: boolean };
 
-const projects: readonly Project[] = [
+const projects: readonly SmallWorksProject[] = [
     {
         id: "rezor",
         title: "Rezor",
@@ -79,116 +72,132 @@ const projects: readonly Project[] = [
     },
 ];
 
-const exhibits = projects.map(({ id }) => ({
-    id,
-    artwork: (
-        <Image
-            src={`/images/small-works/${id}.webp`}
-            width={1200}
-            height={720}
-            alt=""
-            sizes="(max-width: 700px) 80vw, 625px"
-        />
-    ),
-}));
+const trackStyle = { "--gallery-stops": projects.length - 1 + WALK_END_HOLD } as CSSProperties;
 
 export default function ProjectsShowcase() {
-    const [announcement, setAnnouncement] = useState("");
-    const nextButton = useRef<HTMLButtonElement>(null);
-    const moveFocusFromProjectLink = useCallback(() => {
-        if (document.activeElement?.matches("#showcase [data-gallery-launch]")) {
-            nextButton.current?.focus({ preventScroll: true });
-        }
+    const sectionRef = useRef<HTMLElement>(null);
+    const walkthroughStop = useRef(0);
+    const restoreCompactScroll = useRef(false);
+    const [eligible, setEligible] = useState<boolean>();
+    const [Walkthrough, setWalkthrough] = useState<WalkthroughComponent>();
+    const [activeIndex, setActiveIndex] = useState(0);
+    const [hasBrowsed, setHasBrowsed] = useState(false);
+    const rememberWalkthroughStop = useCallback((index: number) => {
+        walkthroughStop.current = index;
     }, []);
-    const { trackRef, stickyRef, cameraRef, activeIndex, trackStops, step } = useSmallWorksWalk(projects.length, moveFocusFromProjectLink);
-    const currentProject = projects[activeIndex];
+
+    useEffect(() => {
+        const media = window.matchMedia(WALKTHROUGH_MEDIA);
+        const connection = (navigator as Navigator & { connection?: DataSavingConnection }).connection;
+        const updateEligibility = () => {
+            const canWalk = media.matches && !connection?.saveData;
+            const section = sectionRef.current;
+            if (!canWalk && section?.dataset.galleryMode === "walkthrough") {
+                const { top, bottom } = section.getBoundingClientRect();
+                restoreCompactScroll.current = top < 0 && bottom >= window.innerHeight;
+                setActiveIndex(walkthroughStop.current);
+            }
+            setEligible(canWalk);
+        };
+
+        updateEligibility();
+        media.addEventListener("change", updateEligibility);
+        connection?.addEventListener("change", updateEligibility);
+
+        return () => {
+            media.removeEventListener("change", updateEligibility);
+            connection?.removeEventListener("change", updateEligibility);
+        };
+    }, []);
+
+    // Keep the compact gallery in place if someone starts browsing it before the hall loads.
+    const useCompact = eligible === false || hasBrowsed;
+
+    useLayoutEffect(() => {
+        if (!useCompact || !restoreCompactScroll.current) return;
+        restoreCompactScroll.current = false;
+        sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    }, [useCompact]);
+
+    useEffect(() => {
+        const section = sectionRef.current;
+        if (!eligible || useCompact || Walkthrough || !section) return;
+
+        let cancelled = false;
+        const load = () => {
+            if (cancelled) return;
+            void import("./SmallWorksWalkthrough").then(
+                ({ default: View }) => {
+                    if (!cancelled) setWalkthrough(() => View);
+                },
+                () => {
+                    if (!cancelled) setEligible(false);
+                },
+            );
+        };
+
+        const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            observer?.disconnect();
+            load();
+        }, { rootMargin: "700px 0px" });
+
+        if (observer) observer.observe(section);
+        else load();
+
+        return () => {
+            cancelled = true;
+            observer?.disconnect();
+        };
+    }, [eligible, useCompact, Walkthrough]);
 
     function stepToProject(direction: -1 | 1) {
-        const index = step(direction);
-        setAnnouncement(projects[index].title);
+        setActiveIndex((index) => Math.max(0, Math.min(projects.length - 1, index + direction)));
+        setHasBrowsed(true);
     }
 
+    const WalkthroughView = useCompact ? undefined : Walkthrough;
+    const mode = useCompact ? "compact" : WalkthroughView ? "walkthrough" : "pending";
+    const currentProject = projects[activeIndex];
+
     return (
-        <section id="showcase" className={styles.section} aria-labelledby="small-works-title">
-            <div
-                ref={trackRef}
-                className={styles.track}
-                data-gallery-track
-                style={{ "--gallery-stops": trackStops } as CSSProperties}
-            >
-                <div ref={stickyRef} className={styles.sticky} data-gallery-viewport>
-                    <SmallWorksHall exhibits={exhibits} cameraRef={cameraRef} />
-                    <div className={styles.heading}>
-                        <h2 id="small-works-title" className="font-heading">Small Works</h2>
-                        <p className={styles.instruction}>Scroll to walk</p>
-                    </div>
-                    <div className={styles.placard}>
-                        <div className={styles.projectCopy} id="small-works-project">
-                            <h3 id="small-works-project-name">{currentProject.title}</h3>
-                            <p className="sr-only">{currentProject.description}</p>
-                            {currentProject.liveUrl && (
-                                <a
-                                    className={styles.projectLink}
-                                    href={currentProject.liveUrl}
-                                    target={currentProject.liveUrl.startsWith("http") ? "_blank" : undefined}
-                                    rel="noopener noreferrer"
-                                    aria-label="Visit project"
-                                    aria-describedby="small-works-project-name"
-                                    title="Visit project"
-                                    data-gallery-launch
-                                >
-                                    <ArrowUpRight size={17} aria-hidden="true" />
-                                </a>
-                            )}
-                            {currentProject.githubUrl && (
-                                <a
-                                    className={styles.projectLink}
-                                    href={currentProject.githubUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="Source code"
-                                    aria-describedby="small-works-project-name"
-                                    title="Source code"
-                                    data-gallery-launch
-                                >
-                                    <Github size={16} aria-hidden="true" />
-                                </a>
-                            )}
-                        </div>
-                        <div className={styles.controls} role="group" aria-label="Gallery navigation">
-                            <button
-                                type="button"
-                                aria-label="Previous project"
-                                aria-controls="small-works-project"
-                                aria-disabled={activeIndex === 0}
-                                onClick={() => activeIndex > 0 && stepToProject(-1)}
-                            >
-                                <ArrowLeft size={19} aria-hidden="true" />
-                            </button>
-                            <button
-                                ref={nextButton}
-                                type="button"
-                                aria-label="Next project"
-                                aria-controls="small-works-project"
-                                aria-disabled={activeIndex === projects.length - 1}
-                                onClick={() => activeIndex < projects.length - 1 && stepToProject(1)}
-                            >
-                                <ArrowRight size={19} aria-hidden="true" />
-                            </button>
+        <section ref={sectionRef} id="showcase" className={styles.section} aria-labelledby="small-works-title" data-gallery-mode={mode}>
+            {WalkthroughView ? <WalkthroughView projects={projects} onStopChange={rememberWalkthroughStop} /> : (
+                <div className={styles.track} data-walk="false" style={trackStyle}>
+                    <div className={styles.compact}>
+                        <div className={styles.compactContent}>
+                            <h2 id="small-works-title" className="font-heading">Small Works</h2>
+                            {/* The preview is already sized and compressed for the compact gallery. */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                key={currentProject.id}
+                                className={styles.compactPreview}
+                                src={`/images/small-works/compact/${currentProject.id}.webp`}
+                                width={480}
+                                height={288}
+                                alt=""
+                                decoding="async"
+                                loading={hasBrowsed ? "eager" : "lazy"}
+                            />
+                            <SmallWorksNavigation
+                                projects={projects}
+                                activeIndex={activeIndex}
+                                onStep={stepToProject}
+                                announcement={hasBrowsed ? currentProject.title : ""}
+                            />
                         </div>
                     </div>
-                    <span className="sr-only" role="status">{announcement}</span>
                 </div>
-                <noscript>
-                    <ul className={styles.staticProjects}>
-                        {projects.map((project) => (
-                            <li key={project.id}>
-                                {project.liveUrl ? <a href={project.liveUrl}>{project.title}</a> : project.title}
-                            </li>
-                        ))}
-                    </ul>
-                </noscript>
-            </div>
+            )}
+            <noscript>
+                <ul className={styles.staticProjects}>
+                    {projects.map((project) => (
+                        <li key={project.id}>
+                            {project.liveUrl ? <a href={project.liveUrl}>{project.title}</a> : project.title}
+                        </li>
+                    ))}
+                </ul>
+            </noscript>
         </section>
     );
 }

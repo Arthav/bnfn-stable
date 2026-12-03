@@ -4,6 +4,39 @@
     --gallery-gutter: clamp(1rem, 4vw, 4rem);
     width: 100%;
     background: #100c14;
+    scroll-margin-block-start: 4rem;
+}
+
+.section[data-gallery-mode="walkthrough"] {
+    scroll-margin-block-start: 0;
+}
+
+.compact {
+    padding: clamp(2rem, 6svh, 4rem) var(--gallery-gutter) calc(2rem + env(safe-area-inset-bottom, 0px));
+    color: var(--gallery-ink);
+}
+
+.compactContent {
+    width: min(100%, 32rem);
+    margin-inline: auto;
+}
+
+.compactContent h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.65rem, 5.3vw, 2.8rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.055em;
+}
+
+.compactPreview {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    border: 2px solid #a6774f;
+    background: #211927;
+    object-fit: cover;
 }
 
 .heading {
@@ -47,11 +80,24 @@
     --walk-position: sticky;
 }
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    /* Keep the document height stable while the browser restores its position. */
+@media (scripting: enabled) and (min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    /* Reserve the walkthrough's height while it loads or the browser restores scroll. */
+    .section[data-gallery-mode="pending"] {
+        scroll-margin-block-start: 0;
+    }
+
+    .section[data-gallery-mode="pending"] > .track,
     .track:not([data-walk]) {
         --walk-space: var(--walk-distance);
         --walk-position: sticky;
+    }
+
+    .section[data-gallery-mode="pending"] .compact {
+        position: sticky;
+        top: 0;
+        display: grid;
+        min-height: 100dvh;
+        align-content: center;
     }
 }
 
@@ -533,6 +579,14 @@
     pointer-events: none;
 }
 
+.compact .placard {
+    position: static;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem;
+    padding: 0.5rem 0 0;
+    background: none;
+}
+
 .projectCopy {
     display: flex;
     min-width: 0;
@@ -552,6 +606,10 @@
     line-height: 1.12;
     letter-spacing: -0.025em;
     overflow-wrap: anywhere;
+}
+
+.compact .projectCopy h3 {
+    font-size: clamp(1.1rem, 4.8vw, 1.7rem);
 }
 
 .projectLink {
@@ -619,23 +677,6 @@
 .staticProjects {
     padding: 1rem var(--gallery-gutter);
     color: var(--gallery-ink);
-}
-
-@media (max-width: 680px) {
-    .hall {
-        --turn: 31deg;
-        --eye-line: 42%;
-        perspective: clamp(260px, 74vw, 503px);
-    }
-
-    .placard {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.1rem;
-    }
-
-    .controls {
-        justify-self: start;
-    }
 }
 
 @media (max-width: 430px) {
