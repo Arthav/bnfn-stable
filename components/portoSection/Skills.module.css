@@ -1,34 +1,37 @@
 .section {
-  --stack-rule: #55464f;
   width: 100%;
   scroll-margin-top: 4rem;
   color: #f3e9d9;
-  background: radial-gradient(ellipse at 50% 53%, #29222d, #1c171e 58%, #17151a 90%);
+  background:
+    radial-gradient(ellipse at 73% 48%, #292630 0%, transparent 62%),
+    #1a171e;
 }
 
 .inner {
+  --gutter: clamp(1rem, 5vw, 5.3rem);
+  --block-padding: clamp(1.25rem, 6svh, 4.75rem);
   width: 100%;
   max-width: 91rem;
   margin-inline: auto;
-  padding: clamp(3.1rem, 6vw, 6.6rem) clamp(1.2rem, 5vw, 5.3rem);
-  padding-block-end: calc(clamp(3.1rem, 6vw, 6.6rem) + env(safe-area-inset-bottom, 0px));
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
+    max(var(--gutter), env(safe-area-inset-right, 0px));
+  padding-block: var(--block-padding) calc(var(--block-padding) + env(safe-area-inset-bottom, 0px));
 }
 
-.title {
-  margin: 0 0 clamp(1.45rem, 3vw, 2.75rem);
-  font-family: var(--font-heading), sans-serif;
-  font-size: clamp(3.15rem, 7.7vw, 7.25rem);
-  font-weight: 750;
-  letter-spacing: -0.075em;
-  line-height: 0.92;
+@media (width < 40rem), (width < 48rem) and (height > 40rem) {
+  .section {
+    background:
+      radial-gradient(ellipse at 50% 39%, #2a2731 0%, transparent 62%),
+      #1a171e;
+  }
+
+  .inner {
+    --block-padding: clamp(1rem, 3svh, 2.5rem);
+  }
 }
 
-.layout {
-  padding-block: clamp(1.1rem, 3vw, 2.55rem) clamp(1.65rem, 3vw, 3rem);
-  border-block: 1px solid var(--stack-rule);
-}
-
-.cutaway {
-  max-width: 58rem;
-  margin-inline: auto;
+@media (40rem <= width < 48rem) and (height <= 40rem) {
+  .inner {
+    --block-padding: clamp(1rem, 4svh, 2rem);
+  }
 }

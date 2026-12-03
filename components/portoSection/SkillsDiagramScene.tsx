@@ -1,4 +1,4 @@
-import type { FocusEvent, RefObject } from "react";
+import type { RefObject } from "react";
 import styles from "./SkillsDiagram.module.css";
 
 export const stackLayers = {
@@ -13,23 +13,18 @@ export type StackLayer = keyof typeof stackLayers;
 type SkillsDiagramSceneProps = {
   cameraRef: RefObject<HTMLDivElement>;
   activeLayer: StackLayer | null;
-  onSelectLayer: (layer: StackLayer) => void;
-  onFocusLayer: () => void;
   motionVisible: boolean;
 };
 
-const plates = ["web", "languages", "data"] as const;
+export const stackLayerOrder = ["web", "languages", "data", "delivery"] as const;
 
-function LayerLabel({ layer }: { layer: StackLayer }) {
-  const { label, tools } = stackLayers[layer];
+const plates = stackLayerOrder.slice(0, 3);
 
+function FaceMarkings({ layer }: { layer: StackLayer }) {
   return (
     <>
-      <h3 className={styles.layerName}>{label}</h3>
-      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit drops list semantics with list-style: none. */}
-      <ul className={styles.tools} role="list">
-        {tools.map((tool) => <li key={tool}>{tool}</li>)}
-      </ul>
+      <span className={styles.faceLabel}>{stackLayers[layer].label}</span>
+      <span className={styles.faceContacts} />
     </>
   );
 }
@@ -37,48 +32,34 @@ function LayerLabel({ layer }: { layer: StackLayer }) {
 export default function SkillsDiagramScene({
   cameraRef,
   activeLayer,
-  onSelectLayer,
-  onFocusLayer,
   motionVisible,
 }: SkillsDiagramSceneProps) {
-  function focusVisibleLayer(event: FocusEvent<HTMLButtonElement>) {
-    if (event.currentTarget.matches(":focus-visible")) onFocusLayer();
-  }
-
   return (
-    <div className={styles.diagram} data-skills-diagram data-active-layer={activeLayer ?? undefined} data-motion-visible={motionVisible || undefined}>
+    <div className={styles.diagram} aria-hidden="true" data-skills-diagram data-active-layer={activeLayer ?? undefined} data-motion-visible={motionVisible || undefined}>
       <div className={styles.scene}>
         <div className={styles.camera} ref={cameraRef}>
           {plates.map((layer) => (
             <div className={styles.plate} key={layer} data-stack-layer={layer} data-selected={activeLayer === layer || undefined}>
-              <div className={`${styles.face} ${styles.deck}`} aria-hidden="true">
+              <div className={`${styles.face} ${styles.deck}`}>
                 <span className={styles.etch} />
                 <span className={styles.trace} />
                 <span className={styles.terminals} />
               </div>
               <div className={`${styles.face} ${styles.front}`}>
-                <LayerLabel layer={layer} />
-                <button
-                  type="button"
-                  className={styles.hitbox}
-                  aria-label={stackLayers[layer].label}
-                  aria-pressed={activeLayer === layer}
-                  onClick={() => onSelectLayer(layer)}
-                  onFocus={focusVisibleLayer}
-                />
+                <FaceMarkings layer={layer} />
               </div>
-              <div className={`${styles.face} ${styles.back}`} aria-hidden="true">
-                <LayerLabel layer={layer} />
+              <div className={`${styles.face} ${styles.back}`}>
+                <FaceMarkings layer={layer} />
               </div>
-              <div className={`${styles.face} ${styles.side}`} aria-hidden="true" />
-              <div className={`${styles.face} ${styles.side} ${styles.left}`} aria-hidden="true" />
-              <div className={`${styles.face} ${styles.deck} ${styles.underside}`} aria-hidden="true">
+              <div className={`${styles.face} ${styles.side}`} />
+              <div className={`${styles.face} ${styles.side} ${styles.left}`} />
+              <div className={`${styles.face} ${styles.deck} ${styles.underside}`}>
                 <span className={styles.etch} />
                 <span className={styles.terminals} />
               </div>
             </div>
           ))}
-          <div className={styles.rail} data-stack-layer="delivery" data-selected={activeLayer === "delivery" || undefined} aria-hidden="true">
+          <div className={styles.rail} data-stack-layer="delivery" data-selected={activeLayer === "delivery" || undefined}>
             <div className={`${styles.face} ${styles.railTop}`} />
             <div className={`${styles.face} ${styles.railTop} ${styles.railBottom}`} />
             <div className={`${styles.face} ${styles.railFront}`} />
@@ -87,17 +68,6 @@ export default function SkillsDiagramScene({
             <div className={`${styles.face} ${styles.railSide} ${styles.railLeft}`} />
           </div>
         </div>
-      </div>
-      <div className={styles.railLabel} data-stack-layer="delivery" data-selected={activeLayer === "delivery" || undefined}>
-        <LayerLabel layer="delivery" />
-        <button
-          type="button"
-          className={styles.hitbox}
-          aria-label={stackLayers.delivery.label}
-          aria-pressed={activeLayer === "delivery"}
-          onClick={() => onSelectLayer("delivery")}
-          onFocus={focusVisibleLayer}
-        />
       </div>
     </div>
   );

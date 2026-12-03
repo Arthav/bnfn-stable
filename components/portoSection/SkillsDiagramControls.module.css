@@ -1,11 +1,40 @@
 .stage {
+  display: grid;
+  grid-template:
+    "title figure" auto
+    "layers figure" auto / minmax(0, 0.8fr) minmax(0, 1.55fr);
+  gap: clamp(0.8rem, 2.6svh, 1.6rem) clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.title {
+  grid-area: title;
+  align-self: end;
+  margin: 0;
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(2.85rem, 5.1vw, 5.25rem);
+  font-weight: 750;
+  letter-spacing: -0.07em;
+  line-height: 0.96;
+}
+
+.figure {
+  grid-area: figure;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 52rem, max(20rem, calc((100svh - 13rem) * 1.52)));
+  min-width: 0;
+}
+
+.model {
   touch-action: pan-y pinch-zoom;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.stage[data-stack-dragging],
-.stage[data-stack-dragging] :not([data-stack-ui], [data-stack-ui] *) {
+.model[data-stack-dragging],
+.model[data-stack-dragging] * {
   cursor: grabbing;
 }
 
@@ -15,7 +44,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
-  margin: 0.4rem 6% 0 8%;
+  margin-inline: 8% 5%;
   color: #c5b6b7;
 }
 
@@ -43,7 +72,17 @@
   color: #a3ddd7;
   background: transparent;
   border: 0;
+  border-radius: 4px;
+  touch-action: manipulation;
   cursor: pointer;
+}
+
+.iconButton + .iconButton {
+  margin-inline-start: 0.2rem;
+}
+
+.iconButton svg {
+  pointer-events: none;
 }
 
 .iconButton[aria-disabled="true"] {
@@ -51,15 +90,109 @@
   cursor: default;
 }
 
-.iconButton:focus-visible {
+.iconButton:focus-visible,
+.layerButton:focus-visible::after {
   outline: 2px solid #a3ddd7;
   outline-offset: -3px;
+}
+
+.layerIndex {
+  grid-area: layers;
+  display: grid;
+  min-width: 0;
+}
+
+.layerItem {
+  --layer-ink: #a8cce4;
+  position: relative;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.7rem 0.625rem 0.75rem 1.375rem;
+  border-top: 1px solid #4a3f4a;
+}
+
+.layerItem[data-stack-layer="languages"] {
+  --layer-ink: #e2aa93;
+}
+
+.layerItem[data-stack-layer="data"] {
+  --layer-ink: #a9d8c4;
+}
+
+.layerItem[data-stack-layer="delivery"] {
+  --layer-ink: #dabc89;
+}
+
+.layerItem[data-selected="true"] {
+  background-color: color-mix(in srgb, var(--layer-ink) 12%, transparent);
+}
+
+.layerItem::before {
+  position: absolute;
+  inset: 1.1rem auto auto 0.3rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border: 1px solid var(--layer-ink);
+  border-radius: 50%;
+  content: "";
+}
+
+.layerItem[data-selected="true"]::before {
+  background: var(--layer-ink);
+  box-shadow: 0 0 0.65rem color-mix(in srgb, var(--layer-ink) 55%, transparent);
+}
+
+.layerTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 720;
+  line-height: 1.2;
+}
+
+.layerButton {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.layerButton[aria-pressed="true"] {
+  color: var(--layer-ink);
+}
+
+.layerButton:focus-visible {
+  outline: none;
+}
+
+.layerButton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  color: #d6cbd1;
+  font-size: 0.8125rem;
+  line-height: 1.32;
+  list-style: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .iconButton:not([aria-disabled="true"]):hover {
     color: #d3fff9;
     background: #294047;
+  }
+
+  .layerItem:hover:not([data-selected]) {
+    background-color: #ffffff08;
   }
 }
 
@@ -70,5 +203,53 @@
 
   .touchCue {
     display: inline;
+  }
+}
+
+@media (width < 40rem), (width < 48rem) and (height > 40rem) {
+  .stage {
+    grid-template: "title" "figure" "layers" / minmax(0, 1fr);
+    gap: clamp(0.5rem, 1.6svh, 1rem);
+  }
+
+  .title {
+    font-size: clamp(2.6rem, 8.6vw, 4.4rem);
+  }
+
+  .figure {
+    width: min(100%, 33rem);
+  }
+
+  .controls {
+    margin-inline: 3% 1%;
+  }
+
+  .layerIndex {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+  }
+
+  .layerItem {
+    padding: 0.6rem 0.15rem 0.65rem 0.95rem;
+  }
+
+  .layerItem::before {
+    inset: 0.94rem auto auto 0.1rem;
+  }
+
+  .layerTitle {
+    font-size: 0.9375rem;
+  }
+
+  .tools {
+    column-gap: 0.45rem;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (width < 24rem) and (height < 38rem) {
+  .figure {
+    max-width: max(14rem, calc((100svh - 24.75rem - env(safe-area-inset-bottom, 0px)) * 1.52));
   }
 }

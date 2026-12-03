@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { RotateCcw, RotateCw } from "lucide-react";
-import SkillsDiagramScene, { stackLayers, type StackLayer } from "./SkillsDiagramScene";
+import SkillsDiagramScene, { stackLayers, stackLayerOrder, type StackLayer } from "./SkillsDiagramScene";
 import styles from "./SkillsDiagramControls.module.css";
 
 const HOME_YAW = -27;
@@ -38,9 +38,8 @@ function isLayer(value: string | undefined): value is StackLayer {
 }
 
 export default function SkillsDiagram() {
-  const stageRef = useRef<HTMLDivElement>(null);
+  const modelRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
-  const rotateButtonRef = useRef<HTMLButtonElement>(null);
   const yaw = useRef(HOME_YAW);
   const gesture = useRef<Gesture | null>(null);
   const suppressClick = useRef(false);
@@ -49,13 +48,17 @@ export default function SkillsDiagram() {
   const [motionVisible, setMotionVisible] = useState(false);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || typeof IntersectionObserver === "undefined") return;
+    const model = modelRef.current;
+    if (!model) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setMotionVisible(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(([entry]) => {
       setMotionVisible(entry.isIntersecting);
     });
-    observer.observe(stage);
+    observer.observe(model);
     return () => observer.disconnect();
   }, []);
 
@@ -88,8 +91,6 @@ export default function SkillsDiagram() {
     if (!event.isPrimary || event.button !== 0 || gesture.current) return;
 
     suppressClick.current = false;
-    if (event.target instanceof Element && event.target.closest("[data-stack-ui]")) return;
-
     gesture.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -153,7 +154,7 @@ export default function SkillsDiagram() {
       return;
     }
 
-    if (event.detail === 0 || !(event.target instanceof Element) || event.target.closest("button")) return;
+    if (event.detail === 0 || !(event.target instanceof Element)) return;
     const layer = event.target.closest<HTMLElement>("[data-stack-layer]")?.dataset.stackLayer;
     if (isLayer(layer)) selectLayer(layer);
   }
@@ -164,9 +165,6 @@ export default function SkillsDiagram() {
       case "ArrowLeft":
       case "ArrowRight":
         event.preventDefault();
-        if (event.target instanceof Element && event.target.closest("[data-stack-layer]")) {
-          rotateButtonRef.current?.focus({ preventScroll: true });
-        }
         settleYaw(yaw.current + (event.key === "ArrowLeft" ? -TURN_STEP : TURN_STEP));
         break;
       case "Escape":
@@ -181,64 +179,81 @@ export default function SkillsDiagram() {
 
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The group delegates gestures and shortcuts for its native controls.
-    <div
-      ref={stageRef}
-      className={styles.stage}
-      role="group"
-      aria-label="Interactive technology stack"
-      aria-describedby="stack-gesture-help"
-      data-skills-interactive
-      onPointerDown={startGesture}
-      onPointerMove={moveGesture}
-      onPointerUp={(event) => finishGesture(event, true)}
-      onPointerCancel={(event) => finishGesture(event, false)}
-      onLostPointerCapture={(event) => {
-        if (event.target === event.currentTarget) finishGesture(event, false);
-      }}
-      onPointerLeave={(event) => {
-        if (!gesture.current?.dragging) finishGesture(event, false);
-      }}
-      onClickCapture={routeSurfaceClick}
-      onKeyDown={handleKeys}
-    >
-      <SkillsDiagramScene
-        cameraRef={cameraRef}
-        activeLayer={activeLayer}
-        onSelectLayer={selectLayer}
-        onFocusLayer={() => { if (rotated) resetRotation(); }}
-        motionVisible={motionVisible}
-      />
-      <div className={styles.controls} data-stack-ui>
-        <p className={styles.cue} aria-hidden="true">
-          <span className={styles.mouseCue}>Select a layer · Drag to spin</span>
-          <span className={styles.touchCue}>Tap a layer · Swipe to spin</span>
-        </p>
-        <span id="stack-gesture-help" className="sr-only">
-          Select a layer to expand it. Drag or swipe sideways to spin, or use the arrow keys.
-          Press Escape to close the layer and reset the view.
-        </span>
-        <div className={styles.actions}>
-          <button
-            ref={rotateButtonRef}
-            type="button"
-            className={styles.iconButton}
-            aria-label="Rotate model clockwise"
-            title="Rotate clockwise"
-            onClick={() => settleYaw(yaw.current + TURN_STEP)}
-          >
-            <RotateCw size={17} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="Reset model rotation"
-            title="Reset view"
-            aria-disabled={!rotated}
-            onClick={() => { if (rotated) resetRotation(); }}
-          >
-            <RotateCcw size={17} aria-hidden="true" />
-          </button>
+    <div className={styles.stage} role="group" aria-labelledby="skills-title" aria-describedby="stack-gesture-help" data-skills-interactive onKeyDown={handleKeys}>
+      <h2 id="skills-title" className={styles.title}>Tech Stack</h2>
+      <div className={styles.figure}>
+        <div
+          ref={modelRef}
+          className={styles.model}
+          onPointerDown={startGesture}
+          onPointerMove={moveGesture}
+          onPointerUp={(event) => finishGesture(event, true)}
+          onPointerCancel={(event) => finishGesture(event, false)}
+          onLostPointerCapture={(event) => {
+            if (event.target === event.currentTarget) finishGesture(event, false);
+          }}
+          onPointerLeave={(event) => {
+            if (!gesture.current?.dragging) finishGesture(event, false);
+          }}
+          role="presentation"
+          onClickCapture={routeSurfaceClick}
+        >
+          <SkillsDiagramScene cameraRef={cameraRef} activeLayer={activeLayer} motionVisible={motionVisible} />
         </div>
+        <div className={styles.controls}>
+          <p className={styles.cue} aria-hidden="true">
+            <span className={styles.mouseCue}>Drag to spin</span>
+            <span className={styles.touchCue}>Swipe to spin</span>
+          </p>
+          <span id="stack-gesture-help" className="sr-only">
+            Select a layer to highlight it. Use the arrow keys to rotate the model.
+            Press Escape to clear the selection and reset the view.
+          </span>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label="Rotate model clockwise"
+              title="Rotate clockwise"
+              onClick={() => settleYaw(yaw.current + TURN_STEP)}
+            >
+              <RotateCw size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label="Reset model rotation"
+              title="Reset view"
+              aria-disabled={!rotated}
+              onClick={() => { if (rotated) resetRotation(); }}
+            >
+              <RotateCcw size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className={styles.layerIndex}>
+        {stackLayerOrder.map((layer) => {
+          const { label, tools } = stackLayers[layer];
+          return (
+            <div className={styles.layerItem} key={layer} data-stack-layer={layer} data-selected={activeLayer === layer || undefined}>
+              <h3 className={styles.layerTitle}>
+                <button
+                  type="button"
+                  className={styles.layerButton}
+                  aria-pressed={activeLayer === layer}
+                  onClick={() => selectLayer(layer)}
+                >
+                  {label}
+                </button>
+              </h3>
+              {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- WebKit drops list semantics with list-style: none. */}
+              <ul className={styles.tools} role="list">
+                {tools.map((tool) => <li key={tool}>{tool}</li>)}
+              </ul>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

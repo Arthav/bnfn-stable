@@ -2,7 +2,7 @@
   position: relative;
   container-type: inline-size;
   width: 100%;
-  aspect-ratio: 1.37;
+  aspect-ratio: 1.52;
   isolation: isolate;
   color: #f6eddf;
   --signal: #b0eee5;
@@ -11,9 +11,9 @@
 
 .diagram::before {
   position: absolute;
-  inset: 6% 6% 13% 4%;
+  inset: 6% 3% 5%;
   background:
-    radial-gradient(ellipse at 51% 65%, #325f652a, transparent 65%),
+    radial-gradient(ellipse at 51% 62%, #48757a35, transparent 66%),
     repeating-linear-gradient(90deg, #b3a4971b 0 1px, transparent 1px 10%),
     repeating-linear-gradient(0deg, #b3a4971b 0 1px, transparent 1px 16.66%);
   mask-image: radial-gradient(ellipse at center, black 23%, #0009 54%, transparent 77%);
@@ -29,7 +29,7 @@
 
 .camera {
   position: absolute;
-  inset: 43% auto auto 46.8%;
+  inset: 44% auto auto 46.8%;
   scale: 1;
   transform: rotateX(-25deg) rotateY(-27deg);
   transform-style: preserve-3d;
@@ -49,8 +49,8 @@
 
 .plate {
   --width: 62cqi;
-  --depth: 28cqi;
-  --thickness: 7.5cqi;
+  --depth: 30cqi;
+  --thickness: 6.7cqi;
   --rim: #7f9ca1;
   --surface-light: #3d4d59;
   --surface-dark: #293139;
@@ -59,15 +59,16 @@
   --side-light: #25323c;
   --side-dark: #17212a;
   --line: #b9cdc855;
-  --y: -16cqi;
-  --trace-delay: 0s;
+  --beam: 166 228 255;
+  --y: -15cqi;
+  --sweep-delay: -0.95s;
   transform: translate3d(0, calc(var(--y) + var(--lift, 0cqi)), var(--pull, 0cqi))
     scale3d(1, var(--rise, 1), var(--lengthen, 1));
 }
 
 .plate[data-stack-layer="languages"] {
   --y: 0cqi;
-  --trace-delay: -1.55s;
+  --sweep-delay: -0.3s;
   --rim: #a17b6c;
   --surface-light: #4c3c47;
   --surface-dark: #342932;
@@ -76,11 +77,12 @@
   --side-light: #30232e;
   --side-dark: #1f1923;
   --line: #d9aea35a;
+  --beam: 255 182 152;
 }
 
 .plate[data-stack-layer="data"] {
-  --y: 16cqi;
-  --trace-delay: -3.15s;
+  --y: 15cqi;
+  --sweep-delay: 0.35s;
   --rim: #759b91;
   --surface-light: #344a49;
   --surface-dark: #233637;
@@ -89,6 +91,7 @@
   --side-light: #203336;
   --side-dark: #17272b;
   --line: #c1d9c558;
+  --beam: 161 255 225;
 }
 
 .plate[data-selected="true"] {
@@ -102,7 +105,8 @@
 .diagram[data-active-layer] .plate:not([data-selected]) {
   --dim: 24%;
   --trace-light: 0.61;
-  --label-ink: #cec9c4;
+  --beam-alpha: 0.47;
+  --label-ink: #bdb5b7;
 }
 
 .face {
@@ -116,6 +120,7 @@
 .deck {
   width: var(--width);
   height: var(--depth);
+  overflow: hidden;
   transform: translate(-50%, -50%) translateY(calc(var(--thickness) / -2)) rotateX(90deg);
   background:
     repeating-linear-gradient(0deg, #e7e3df07 0 1px, transparent 1px 4px),
@@ -147,8 +152,8 @@
 .trace {
   position: absolute;
   inset: 9% 8%;
-  background: linear-gradient(102deg, #67bdbb9e, #c6ffef 64%, #77d8cdc8);
-  opacity: calc(0.86 * var(--trace-light, 1));
+  background: linear-gradient(102deg, rgb(var(--beam) / 0.32), rgb(var(--beam) / 0.83) 64%, rgb(var(--beam) / 0.52));
+  opacity: var(--trace-light, 1);
   clip-path: polygon(8% 16%, 40% 16%, 57% 47%, 83% 47%, 83% 85%, 81.8% 85%, 81.8% 49%, 56.4% 49%, 39.4% 18.2%, 8% 18.2%);
 }
 
@@ -163,7 +168,7 @@
 .terminals {
   position: absolute;
   inset: 9% 8%;
-  color: var(--signal);
+  color: rgb(var(--beam) / 0.82);
   opacity: var(--trace-light, 1);
   background:
     radial-gradient(circle at 8% 17%, currentColor 0 0.53cqi, transparent 0.65cqi),
@@ -194,49 +199,23 @@
 .plate[data-selected="true"] :is(.front, .back) {
   background: linear-gradient(160deg, #3a6464, var(--front-dark) 87%);
   color: #fffdf5;
-  --tool-ink: #c1f9e9;
 }
 
-.plate[data-selected="true"] .trace {
-  opacity: 1;
-}
-
-.hitbox {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.hitbox:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: -3px;
-}
-
-.layerName {
-  margin: 0;
-  font-size: clamp(0.64rem, 2.65cqi, 1.08rem);
-  font-weight: 720;
+.faceLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.55cqi, 0.8rem);
+  font-weight: 550;
+  letter-spacing: 0.055em;
   line-height: 1;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35cqi 1.35cqi;
-  margin: 0;
-  padding: 0;
-  color: var(--tool-ink, var(--label-ink, #e7dbce));
-  font-size: clamp(0.64rem, 2.06cqi, 1rem);
-  font-weight: 620;
-  line-height: 1.2;
-  list-style: none;
-}
-
-.tools li {
-  white-space: nowrap;
+.faceContacts {
+  width: 15%;
+  height: 27%;
+  background: repeating-linear-gradient(90deg, rgb(var(--beam) / 0.55) 0 1px, transparent 1px 1cqi);
+  opacity: var(--trace-light, 1);
 }
 
 .side {
@@ -256,7 +235,7 @@
 .rail {
   --width: 4.4cqi;
   --depth: 9.6cqi;
-  --height: 48.8cqi;
+  --height: 46cqi;
   --rim: #a4806d;
   --pin: #b4927e;
   transform: translate3d(38cqi, var(--drop, 0cqi), var(--pull, 0cqi)) scale3d(var(--widen, 1), 1, 1);
@@ -308,37 +287,9 @@
   transform: translate(-50%, -50%) translateY(calc(var(--height) / 2)) rotateX(-90deg);
 }
 
-.railLabel {
-  position: absolute;
-  right: 24.8%;
-  bottom: 0;
-  left: 8%;
-  display: flex;
-  align-items: center;
-  gap: 1.65cqi;
-  min-height: 4cqi;
-  border-top: 1px solid #806355;
-  padding-top: 1.1cqi;
-}
-
-.railLabel[data-selected="true"] {
-  border-color: var(--signal);
-  color: var(--signal);
-  --tool-ink: #f6f6e9;
-}
-
-.railLabel::after {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  width: 1px;
-  height: 1.2cqi;
-  background: #806355;
-  content: "";
-}
-
-.railLabel[data-selected="true"]::after {
-  background: var(--signal);
+.plate,
+.rail {
+  cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -349,31 +300,32 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .diagram[data-motion-visible="true"] .plate:not([data-selected]) .trace {
-    animation: source-current 5.6s var(--trace-delay) ease-in-out infinite;
-  }
-
-  .diagram[data-motion-visible="true"] .deck:not(.underside)::after {
+  .deck:not(.underside)::after {
     position: absolute;
-    inset: 15% 8% auto;
-    height: max(1px, 0.2cqi);
-    background: linear-gradient(90deg, transparent, #aaf9e6 45%, transparent);
-    animation: deck-scan 8.4s var(--trace-delay) linear infinite;
+    inset: 0 auto 0 0;
+    width: 62%;
+    background: linear-gradient(104deg,
+      transparent 8%,
+      rgb(var(--beam) / 0.07) 28%,
+      rgb(var(--beam) / 0.27) 52%,
+      rgb(var(--beam) / 0.59) 65%,
+      rgb(var(--beam) / 0.15) 72%,
+      transparent 91%);
+    animation: deck-sweep 5.6s linear infinite both paused;
+    animation-delay: var(--sweep-delay);
     pointer-events: none;
     content: "";
   }
+
+  .diagram[data-motion-visible="true"] .deck:not(.underside)::after {
+    animation-play-state: running;
+  }
 }
 
-@keyframes source-current {
-  0%, 100% { opacity: calc(0.73 * var(--trace-light, 1)); }
-  34%, 45%, 48%, 62% { opacity: calc(0.96 * var(--trace-light, 1)); }
-  46% { opacity: calc(0.65 * var(--trace-light, 1)); }
-}
-
-@keyframes deck-scan {
-  0%, 65% { opacity: 0; transform: translateY(0); }
-  69%, 82% { opacity: 0.5; }
-  86%, 100% { opacity: 0; transform: translateY(19.5cqi); }
+@keyframes deck-sweep {
+  0% { opacity: 0; transform: translateX(-100%); }
+  12%, 68% { opacity: var(--beam-alpha, 0.95); }
+  80%, 100% { opacity: 0; transform: translateX(164%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -384,50 +336,14 @@
   }
 }
 
-@media (max-width: 38rem) {
-  .diagram {
-    aspect-ratio: 1.1;
-  }
-
-  .camera {
-    inset-block-start: 40.8%;
-  }
-
+@media (max-width: 47.99rem) {
   .plate {
-    --thickness: max(2.75rem, 14.2cqi);
-    --y: -19.75cqi;
-  }
-
-  .plate[data-stack-layer="data"] {
-    --y: 19.75cqi;
+    --thickness: 8cqi;
   }
 
   .plate[data-selected="true"] {
     --pull: 4cqi;
     --rise: 1.17;
-  }
-
-  .front,
-  .back,
-  .railLabel {
-    flex-direction: column;
-    align-items: start;
-    justify-content: center;
-    gap: 0.3rem;
-  }
-
-  .layerName {
-    font-size: clamp(0.74rem, 3.06cqi, 1rem);
-  }
-
-  .tools {
-    gap: 0.13rem 0.46rem;
-    font-size: clamp(0.61rem, 2.2cqi, 0.82rem);
-    line-height: 1.12;
-  }
-
-  .rail {
-    --height: 53cqi;
   }
 
   .rail[data-selected="true"] {
