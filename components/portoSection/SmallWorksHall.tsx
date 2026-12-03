@@ -49,7 +49,7 @@ function cameraPose(index: number) {
     return roomAt(index) ?? { cameraX: 0, look: index % 2 === 0 ? 1 : -1 };
 }
 
-export function positionHall(camera: HTMLDivElement, stop: number) {
+export function positionHall(camera: HTMLDivElement, panels: HTMLElement[], stop: number, previous: number) {
     const lower = Math.floor(stop);
     const from = cameraPose(lower);
     const to = cameraPose(Math.ceil(stop));
@@ -57,10 +57,14 @@ export function positionHall(camera: HTMLDivElement, stop: number) {
     const cameraX = from.cameraX + (to.cameraX - from.cameraX) * blend;
     const look = from.look + (to.look - from.look) * blend;
 
-    camera.style.setProperty("--walk-x", `${-cameraX}px`);
-    camera.style.setProperty("--walk", `${stop * BAY_LENGTH}px`);
-    camera.style.setProperty("--look", String(look));
-    camera.style.setProperty("--position", String(stop));
+    camera.style.transform = `rotateY(calc(${look} * var(--turn))) translate3d(${-cameraX}px, 0, ${stop * BAY_LENGTH}px)`;
+
+    panels.forEach((panel, index) => {
+        // The exhibit and artwork fades are constant outside this interval.
+        const relative = Math.max(-1, Math.min(0.5, index - stop));
+        const prior = Math.max(-1, Math.min(0.5, index - previous));
+        if (relative !== prior) panel.style.setProperty("--relative-stop", String(relative));
+    });
 }
 
 function Architecture() {
@@ -180,6 +184,7 @@ export default memo(function SmallWorksHall({
                             ))}
                             <div
                                 className={styles.exhibit}
+                                data-gallery-panel
                                 data-display={room?.display}
                                 style={room ? {
                                     "--exhibit-x": `${room.exhibitX}px`,
