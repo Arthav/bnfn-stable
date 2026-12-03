@@ -561,9 +561,10 @@
     height: 44px;
     place-items: center;
     color: var(--gallery-accent);
+    touch-action: manipulation;
 }
 
-.projectLink:hover {
+.projectLink:active {
     color: var(--gallery-ink);
 }
 
@@ -586,11 +587,22 @@
     border-radius: 50%;
     background: transparent;
     color: var(--gallery-ink);
+    touch-action: manipulation;
     transition: background-color 150ms;
 }
 
-.controls button:hover:not([aria-disabled="true"]) {
+.controls button:active:not([aria-disabled="true"]) {
     background: #f1deca19;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .projectLink:hover {
+        color: var(--gallery-ink);
+    }
+
+    .controls button:hover:not([aria-disabled="true"]) {
+        background: #f1deca19;
+    }
 }
 
 .controls button[aria-disabled="true"] {
@@ -701,5 +713,11 @@
 
     .exhibit[data-display="island"]::before {
         content: none;
+    }
+}
+
+@media (scripting: enabled) {
+    .section:not(:target) .sticky:not([data-gallery-ready]) .hall {
+        display: none;
     }
 }

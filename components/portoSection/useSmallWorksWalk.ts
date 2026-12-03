@@ -43,6 +43,10 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
             const index = Math.round(position);
             if (index !== currentStop.current) {
                 beforeStopChange();
+                // The entry bay is first. Keep the reduced-motion artwork in sync
+                // without reconciling the 3D architecture on every stop change.
+                bays[currentStop.current + 1].dataset.current = "false";
+                bays[index + 1].dataset.current = "true";
                 currentStop.current = index;
                 setActiveIndex(index);
             }
@@ -59,7 +63,12 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
         }
 
         function queueScroll() {
-            if (motion.matches && !frame) frame = window.requestAnimationFrame(paint);
+            if (!motion.matches || frame || pixelsPerStop <= 0) return;
+
+            const offset = window.scrollY - trackStart;
+            const atStart = offset <= 0 && lastPosition === 0;
+            const atEnd = offset >= finalStop * pixelsPerStop && lastPosition === finalStop;
+            if (!atStart && !atEnd) frame = window.requestAnimationFrame(paint);
         }
 
         const measure = () => {
@@ -116,10 +125,22 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
 
         navigate.current = navigateBy;
         syncMode();
-        const observer = new ResizeObserver(measure);
-        observer.observe(track);
-        observer.observe(sticky);
-        observer.observe(document.body);
+        const resizeObserver = new ResizeObserver(measure);
+        resizeObserver.observe(track);
+        resizeObserver.observe(sticky);
+        resizeObserver.observe(document.body);
+
+        // CSS perspective makes distant exhibits overlap in the viewport, so
+        // native lazy loading alone can request the whole hall on arrival.
+        const nearbyObserver = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            sticky.dataset.galleryReady = "";
+            nearbyObserver?.disconnect();
+        }, { rootMargin: "900px 0px" });
+
+        if (nearbyObserver) nearbyObserver.observe(sticky);
+        else sticky.dataset.galleryReady = "";
+
         motion.addEventListener("change", syncMode);
         window.addEventListener("scroll", queueScroll, { passive: true });
         window.addEventListener("scrollend", clearNavigation);
@@ -129,7 +150,8 @@ export default function useSmallWorksWalk(projectCount: number, beforeStopChange
         return () => {
             navigate.current = null;
             clearNavigation();
-            observer.disconnect();
+            resizeObserver.disconnect();
+            nearbyObserver?.disconnect();
             if (frame) window.cancelAnimationFrame(frame);
             motion.removeEventListener("change", syncMode);
             window.removeEventListener("scroll", queueScroll);

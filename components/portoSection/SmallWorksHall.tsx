@@ -154,11 +154,9 @@ function RoomDeck({ room, first, last }: { room: HallRoom["room"] | "gallery"; f
 export default memo(function SmallWorksHall({
     exhibits,
     cameraRef,
-    activeIndex,
 }: {
-    exhibits: { id: string; artwork: ReactNode }[];
+    exhibits: readonly { id: string; artwork: ReactNode }[];
     cameraRef: RefObject<HTMLDivElement>;
-    activeIndex: number;
 }) {
     const finalRoom = roomAt(exhibits.length - 1);
     const hasEndDisplay = finalRoom?.display === "end";
@@ -188,7 +186,7 @@ export default memo(function SmallWorksHall({
                             key={id}
                             className={styles.bay}
                             data-gallery-bay
-                            data-current={index === activeIndex}
+                            data-current={index === 0}
                             data-side={index % 2 === 0 ? "right" : "left"}
                             data-room={room?.room}
                             style={{

@@ -13,7 +13,6 @@ export type StackLayer = keyof typeof stackLayers;
 type SkillsDiagramSceneProps = {
   cameraRef: RefObject<HTMLDivElement>;
   activeLayer: StackLayer | null;
-  motionVisible: boolean;
 };
 
 export const stackLayerOrder = ["web", "languages", "data", "delivery"] as const;
@@ -32,10 +31,9 @@ function FaceMarkings({ layer }: { layer: StackLayer }) {
 export default function SkillsDiagramScene({
   cameraRef,
   activeLayer,
-  motionVisible,
 }: SkillsDiagramSceneProps) {
   return (
-    <div className={styles.diagram} aria-hidden="true" data-skills-diagram data-active-layer={activeLayer ?? undefined} data-motion-visible={motionVisible || undefined}>
+    <div className={styles.diagram} aria-hidden="true" data-skills-diagram data-active-layer={activeLayer ?? undefined}>
       <div className={styles.scene}>
         <div className={styles.camera} ref={cameraRef}>
           {plates.map((layer) => (

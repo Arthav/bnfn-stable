@@ -42,24 +42,28 @@ export default function SkillsDiagram() {
   const cameraRef = useRef<HTMLDivElement>(null);
   const yaw = useRef(HOME_YAW);
   const gesture = useRef<Gesture | null>(null);
+  const paintFrame = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const [activeLayer, setActiveLayer] = useState<StackLayer | null>(null);
   const [rotated, setRotated] = useState(false);
-  const [motionVisible, setMotionVisible] = useState(false);
 
   useEffect(() => {
     const model = modelRef.current;
     if (!model) return;
     if (typeof IntersectionObserver === "undefined") {
-      setMotionVisible(true);
+      model.setAttribute("data-stack-motion-visible", "");
       return;
     }
 
     const observer = new IntersectionObserver(([entry]) => {
-      setMotionVisible(entry.isIntersecting);
+      model.toggleAttribute("data-stack-motion-visible", entry.isIntersecting);
     });
     observer.observe(model);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => () => {
+    if (paintFrame.current !== null) cancelAnimationFrame(paintFrame.current);
   }, []);
 
   function writeYaw(next: number) {
@@ -70,8 +74,7 @@ export default function SkillsDiagram() {
     const profile = Math.abs(Math.sin(next * Math.PI / 180));
     // A side-on rail comes closer to the camera and needs more clearance.
     const scale = 1 - 0.19 * Math.max(0, (profile - 0.46) / 0.54);
-    camera.style.transform = `rotateX(${PITCH}deg) rotateY(${next}deg)`;
-    camera.style.scale = String(scale);
+    camera.style.transform = `scale(${scale}) rotateX(${PITCH}deg) rotateY(${next}deg)`;
   }
 
   function settleYaw(next: number) {
@@ -130,7 +133,12 @@ export default function SkillsDiagram() {
     }
     current.lastX = event.clientX;
     current.lastTime = event.timeStamp;
-    writeYaw(current.startYaw + dx * DEGREES_PER_PIXEL);
+    if (paintFrame.current === null) {
+      paintFrame.current = requestAnimationFrame(() => {
+        paintFrame.current = null;
+        writeYaw(current.startYaw + (current.lastX - current.startX) * DEGREES_PER_PIXEL);
+      });
+    }
   }
 
   function finishGesture(event: PointerEvent<HTMLDivElement>, coast: boolean) {
@@ -139,11 +147,16 @@ export default function SkillsDiagram() {
     gesture.current = null;
     if (!current.dragging) return;
 
+    if (paintFrame.current !== null) {
+      cancelAnimationFrame(paintFrame.current);
+      paintFrame.current = null;
+    }
     event.currentTarget.removeAttribute("data-stack-dragging");
     const recent = event.timeStamp - current.lastTime < 90;
     const allowMomentum = coast && recent && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const drift = allowMomentum ? Math.min(42, Math.max(-42, current.velocity * 52)) : 0;
-    settleYaw(yaw.current + drift);
+    // Release can arrive before the queued frame has drawn the latest pointer position.
+    settleYaw(current.startYaw + (current.lastX - current.startX) * DEGREES_PER_PIXEL + drift);
   }
 
   function routeSurfaceClick(event: MouseEvent<HTMLDivElement>) {
@@ -198,7 +211,7 @@ export default function SkillsDiagram() {
           role="presentation"
           onClickCapture={routeSurfaceClick}
         >
-          <SkillsDiagramScene cameraRef={cameraRef} activeLayer={activeLayer} motionVisible={motionVisible} />
+          <SkillsDiagramScene cameraRef={cameraRef} activeLayer={activeLayer} />
         </div>
         <div className={styles.controls}>
           <p className={styles.cue} aria-hidden="true">

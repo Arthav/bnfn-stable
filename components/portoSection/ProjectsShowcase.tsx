@@ -87,7 +87,7 @@ const exhibits = projects.map(({ id }) => ({
             width={1200}
             height={720}
             alt=""
-            unoptimized
+            sizes="(max-width: 700px) 80vw, 625px"
         />
     ),
 }));
@@ -117,7 +117,7 @@ export default function ProjectsShowcase() {
                 style={{ "--gallery-stops": trackStops } as CSSProperties}
             >
                 <div ref={stickyRef} className={styles.sticky} data-gallery-viewport>
-                    <SmallWorksHall exhibits={exhibits} cameraRef={cameraRef} activeIndex={activeIndex} />
+                    <SmallWorksHall exhibits={exhibits} cameraRef={cameraRef} />
                     <div className={styles.heading}>
                         <h2 id="small-works-title" className="font-heading">Small Works</h2>
                         <p className={styles.instruction}>Scroll to walk</p>

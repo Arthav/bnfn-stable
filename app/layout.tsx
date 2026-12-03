@@ -1,9 +1,10 @@
 import "@/styles/globals.css";
+import "@/config/urbanist/extended.css";
 import { Metadata, Viewport } from "next";
 import clsx from "clsx";
 import { Providers } from "./providers";
 import { siteConfig } from "@/config/site";
-import { fontSans, fontHeading, fontMono } from "@/config/fonts";
+import { urbanist } from "@/config/fonts";
 
 export const metadata: Metadata = {
   title: {
@@ -58,9 +59,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className={clsx(
           "min-h-screen bg-background font-sans antialiased",
-          fontSans.variable,
-          fontHeading.variable,
-          fontMono.variable
+          urbanist.variable
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>

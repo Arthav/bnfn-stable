@@ -66,20 +66,21 @@ export function Navbar() {
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lastY = window.scrollY;
+    let hidden = false;
     let frame = 0;
 
     const updateVisibility = () => {
       frame = 0;
       const currentY = Math.max(0, window.scrollY);
       const delta = currentY - lastY;
+      if (currentY >= 32 && Math.abs(delta) <= 8) return;
 
-      if (currentY < 32) {
-        setIsHidden(false);
-        lastY = currentY;
-      } else if (Math.abs(delta) > 8) {
-        setIsHidden(delta > 0);
-        lastY = currentY;
-      }
+      lastY = currentY;
+      const nextHidden = currentY >= 32 && delta > 0;
+      if (nextHidden === hidden) return;
+
+      hidden = nextHidden;
+      setIsHidden(hidden);
     };
 
     const handleScroll = () => {

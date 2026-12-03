@@ -194,6 +194,14 @@
   color: var(--nav-accent);
 }
 
+.brand,
+.topLink,
+.trigger,
+.theme,
+.panelLink {
+  touch-action: manipulation;
+}
+
 @media (hover: hover) {
   .brand:hover,
   .topLink:hover,
@@ -202,6 +210,20 @@
   }
 
   .panelLink:hover {
+    background: var(--nav-highlight);
+    color: var(--nav-accent);
+  }
+}
+
+@media (hover: none) {
+  .brand:active,
+  .topLink:active,
+  .trigger:active {
+    color: var(--nav-accent);
+    transition: none;
+  }
+
+  .panelLink:active {
     background: var(--nav-highlight);
     color: var(--nav-accent);
   }

@@ -1,19 +1,11 @@
-import { Urbanist } from "next/font/google";
+import localFont from "next/font/local";
 
-export const fontSans = Urbanist({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-});
-
-export const fontMono = Urbanist({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-});
-
-export const fontHeading = Urbanist({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+export const urbanist = localFont({
+  src: "./urbanist/latin.woff2",
+  variable: "--font-urbanist",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Urbanist Extended", "Arial"],
 });
