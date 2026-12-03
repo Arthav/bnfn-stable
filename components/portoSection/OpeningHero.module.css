@@ -64,7 +64,7 @@
   transition: background-color 160ms ease-out, color 160ms ease-out;
 }
 
-.filmControl[data-paused="true"] {
+.filmControl[data-action="Resume"] {
   background: var(--brass);
   color: var(--night);
 }
@@ -77,8 +77,8 @@
   transform: scale(0.94);
 }
 
-@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
-  .portrait:has(.film[data-visible="true"]) ~ .filmControl {
+@media (prefers-reduced-motion: no-preference) {
+  .filmControl[data-action] {
     display: grid;
   }
 }
@@ -88,7 +88,7 @@
     background: #39282a;
   }
 
-  .filmControl[data-paused="true"]:hover {
+  .filmControl[data-action="Resume"]:hover {
     background: #f8ddb0;
   }
 }
@@ -200,7 +200,8 @@
     height: clamp(15rem, max(71vw, calc(100svh - 20.5rem)), 35rem);
   }
 
-  .portrait img {
+  .portrait img,
+  .film {
     object-position: 52% 26%;
   }
 
@@ -224,10 +225,6 @@
 
   .actions {
     margin-top: 1.15rem;
-  }
-
-  .film {
-    display: none;
   }
 }
 

@@ -11,21 +11,27 @@ const film = "/images/opening/portrait-turn.mp4";
 export default function OpeningHero() {
   const stageRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [pausedByUser, setPausedByUser] = useState(false);
+  const togglePlaybackRef = useRef<(() => void) | null>(null);
+  const [filmAction, setFilmAction] = useState<"Play" | "Pause" | "Resume">();
 
   useEffect(() => {
     const stage = stageRef.current;
     const video = videoRef.current;
     if (!stage || !video || typeof IntersectionObserver === "undefined") return;
 
-    const motion = window.matchMedia("(min-width: 701px) and (prefers-reduced-motion: no-preference)");
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     let visible = false;
+    let pausedByUser = false;
 
     const showFilm = () => {
-      if (motion.matches) video.dataset.visible = "true";
+      if (!motion.matches || pausedByUser) return;
+
+      video.dataset.visible = "true";
+      setFilmAction("Pause");
     };
     const showStill = () => {
       delete video.dataset.visible;
+      setFilmAction(undefined);
     };
     const syncPlayback = () => {
       if (!motion.matches) {
@@ -38,7 +44,13 @@ export default function OpeningHero() {
         return;
       }
 
-      if (pausedByUser || !visible || document.hidden) {
+      if (pausedByUser) {
+        video.pause();
+        setFilmAction("Resume");
+        return;
+      }
+
+      if (!visible || document.hidden) {
         video.pause();
         return;
       }
@@ -48,8 +60,17 @@ export default function OpeningHero() {
         void video.play().catch((error: unknown) => {
           if (error instanceof DOMException && error.name === "AbortError") return;
           showStill();
+          if (motion.matches && error instanceof DOMException && error.name === "NotAllowedError") {
+            setFilmAction("Play");
+          }
         });
       }
+    };
+
+    togglePlaybackRef.current = () => {
+      pausedByUser = !video.paused;
+      // Autoplay restrictions require starting playback directly from the user's tap.
+      syncPlayback();
     };
 
     const observer = new IntersectionObserver(([entry]) => {
@@ -64,6 +85,7 @@ export default function OpeningHero() {
     observer.observe(stage);
 
     return () => {
+      togglePlaybackRef.current = null;
       observer.disconnect();
       video.pause();
       video.removeEventListener("playing", showFilm);
@@ -71,7 +93,7 @@ export default function OpeningHero() {
       motion.removeEventListener("change", syncPlayback);
       document.removeEventListener("visibilitychange", syncPlayback);
     };
-  }, [pausedByUser]);
+  }, []);
 
   return (
     <section ref={stageRef} id="hero-sequence" className={styles.hero} aria-labelledby="opening-title">
@@ -106,18 +128,18 @@ export default function OpeningHero() {
       <button
         type="button"
         className={styles.filmControl}
-        aria-label={pausedByUser ? "Resume portrait motion" : "Pause portrait motion"}
-        data-paused={pausedByUser}
-        onClick={() => setPausedByUser((paused) => !paused)}
+        aria-label={filmAction && `${filmAction} portrait motion`}
+        data-action={filmAction}
+        onClick={() => togglePlaybackRef.current?.()}
       >
         <svg aria-hidden="true" focusable="false" width="56" height="56" viewBox="0 0 56 56" fill="none">
           <circle cx="28" cy="28" r="26.25" stroke="currentColor" opacity="0.68" />
           <circle cx="28" cy="28" r="20.75" stroke="currentColor" opacity="0.28" />
           <path d="M28 4.5v4m0 39v4M4.5 28h4m39 0h4" stroke="currentColor" opacity="0.65" />
-          {pausedByUser ? (
-            <path d="M23 18l15 10-15 10V18Z" fill="currentColor" />
-          ) : (
+          {filmAction === "Pause" ? (
             <path d="m20 20 4.5-2v18L20 38V20Zm11.5 0 4.5-2v18l-4.5 2V20Z" fill="currentColor" />
+          ) : (
+            <path d="M23 18l15 10-15 10V18Z" fill="currentColor" />
           )}
         </svg>
       </button>
